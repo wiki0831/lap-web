@@ -80,7 +80,6 @@ export function bindExportPanel() {
     }
   });
 
-
   // On phones, the share sheet can hand the file straight to a map app.
   shareButton.addEventListener('click', async () => {
     if (!exported) return;

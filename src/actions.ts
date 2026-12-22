@@ -9,6 +9,13 @@ import { store, type MapImage } from './state';
 const INITIAL_VIEW_FRACTION = 0.6;
 const PHONE_MAX_WIDTH = 640;
 
+/** Step sizes of the panel buttons and keyboard shortcuts; Shift picks the fast one. */
+export const STEPS = {
+  rotateDeg: { slow: 0.2, fast: 5 },
+  scale: { slow: 0.005, fast: 0.05 },
+  nudgePx: { slow: 1, fast: 10 },
+} as const;
+
 export type Actions = ReturnType<typeof createActions>;
 
 export function createActions(map: MLMap) {
@@ -50,13 +57,17 @@ export function createActions(map: MLMap) {
     /** Frame the overlay (or the given placement) in the view. */
     fitToOverlay(placement?: Placement, duration = 600) {
       const p = placement ?? store.doc?.placement;
-      if (!p) return;
-      const corners = lngLatCorners(p);
-      const bounds = new maplibregl.LngLatBounds(corners[0], corners[0]);
-      corners.forEach((c) => bounds.extend(c));
-      map.fitBounds(bounds, { padding: viewPadding(), maxZoom: 19, duration });
+      if (p) map.fitBounds(placementBounds(p), { padding: viewPadding(), maxZoom: 19, duration });
     },
   };
+}
+
+/** The lng/lat box around a (possibly rotated) placement. */
+export function placementBounds(p: Placement) {
+  const corners = lngLatCorners(p);
+  const bounds = new maplibregl.LngLatBounds(corners[0], corners[0]);
+  for (const c of corners) bounds.extend(c);
+  return bounds;
 }
 
 /** A placement that centers the image in the view at a comfortable size. */

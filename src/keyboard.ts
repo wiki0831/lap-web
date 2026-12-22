@@ -1,7 +1,7 @@
 // Desktop keyboard shortcuts. Arrows nudge the overlay (or pan when drag & move is off).
 
 import type { Map as MLMap } from 'maplibre-gl';
-import type { Actions } from './actions';
+import { STEPS, type Actions } from './actions';
 import { store } from './state';
 import { isTyping } from './ui';
 
@@ -32,27 +32,27 @@ export function bindKeyboard(map: MLMap, actions: Actions) {
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-    const fast = e.shiftKey;
+    const speed = e.shiftKey ? 'fast' : 'slow';
     const arrow = ARROWS[e.key];
     if (arrow) {
       e.preventDefault();
       const [east, north] = arrow;
-      const step = fast ? 10 : 1;
+      const step = STEPS.nudgePx[speed];
       if (store.doc && !store.locked) actions.nudge(east, north, step);
       else map.panBy([east * PAN_PX * step, -north * PAN_PX * step], { duration: 150 });
       return;
     }
 
     if (!store.doc) return;
-    const handled = shortcut(e.code, fast, actions);
+    const handled = shortcut(e.code, speed, actions);
     if (handled) e.preventDefault();
   });
 }
 
 /** Uses physical key codes so Shift doesn't change which key matched. */
-function shortcut(code: string, fast: boolean, actions: Actions): boolean {
-  const rotate = fast ? 5 : 0.2;
-  const scale = fast ? 0.05 : 0.005;
+function shortcut(code: string, speed: 'slow' | 'fast', actions: Actions): boolean {
+  const rotate = STEPS.rotateDeg[speed];
+  const scale = STEPS.scale[speed];
   switch (code) {
     case 'BracketLeft':
       actions.rotateBy(-rotate);

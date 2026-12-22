@@ -39,6 +39,11 @@ export function normalizeDeg(d: number) {
   return n < 0 ? n + 360 : n;
 }
 
+/** An angle as the equivalent turn in [−180, 180): the short way round. */
+export function signedDeg(d: number) {
+  return (((d % 360) + 540) % 360) - 180;
+}
+
 export function toMercator(lng: number, lat: number): XY {
   return [
     EARTH_RADIUS * rad(lng),

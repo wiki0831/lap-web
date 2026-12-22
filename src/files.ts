@@ -1,8 +1,8 @@
 // Opening, restoring and removing the map image.
 
 import maplibregl, { type Map as MLMap } from 'maplibre-gl';
-import { placementInView } from './actions';
-import { lngLatCorners, type Placement } from './geo';
+import { placementBounds, placementInView } from './actions';
+import type { Placement } from './geo';
 import { loadFile, type LoadedImage } from './image';
 import { store } from './state';
 import { loadDoc } from './storage';
@@ -51,10 +51,7 @@ export function bindFiles(map: MLMap) {
     const { placement: _p, crs, ...rest } = image;
     store.open({ ...rest, placement, opacity: GEOTIFF_OPACITY });
     store.setLocked(true);
-    const corners = lngLatCorners(placement);
-    const bounds = new maplibregl.LngLatBounds(corners[0], corners[0]);
-    corners.forEach((c) => bounds.extend(c));
-    map.fitBounds(bounds, { padding: 60, maxZoom: 18, duration: 0 });
+    map.fitBounds(placementBounds(placement), { padding: 60, maxZoom: 18, duration: 0 });
     toast(`Opened GeoTIFF (${crs}). Drag & move is off; press L or ✥ to edit it.`, 5000);
   };
 

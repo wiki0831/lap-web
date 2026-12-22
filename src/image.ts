@@ -20,6 +20,9 @@ const DISPLAY_LONG_EDGE = 4096;
 /** Enough detail to crop by. */
 const PREVIEW_LONG_EDGE = 2048;
 const DESKTOP_RASTER_PIXELS = 40_000_000;
+const DESKTOP_PDF_PIXELS = 64_000_000;
+/** Long edge a PDF page is rendered at, if the pixel budget allows. */
+const PDF_LONG_EDGE = 8000;
 
 export function baseName(fileName: string) {
   return fileName.replace(/\.[^.]+$/, '') || 'trail-map';
@@ -97,10 +100,7 @@ async function loadTiff(file: File): Promise<LoadedImage> {
   canvas.getContext('2d')!.putImageData(new ImageData(rgba as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
   // Keep transparency (outside the map) losslessly; otherwise JPEG keeps storage small.
   const type = raster.hasAlpha ? 'image/png' : 'image/jpeg';
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not convert the GeoTIFF'))), type, 0.92),
-  );
-  canvas.width = canvas.height = 0;
+  const blob = await canvasToBlob(canvas, type, 0.92);
   return { blob, name: baseName(file.name), width, height, placement: raster.placement, crs: raster.crs };
 }
 
@@ -148,14 +148,7 @@ export async function displayUrl(bitmap: ImageBitmap, preview = false): Promise<
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, w, h);
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Could not encode preview'))),
-      preview ? 'image/jpeg' : 'image/png',
-      0.85,
-    ),
-  );
-  return URL.createObjectURL(blob);
+  return URL.createObjectURL(await canvasToBlob(canvas, preview ? 'image/jpeg' : 'image/png', 0.85));
 }
 
 async function loadPdf(file: File): Promise<LoadedImage> {
@@ -174,9 +167,11 @@ async function loadPdf(file: File): Promise<LoadedImage> {
   const base = page.getViewport({ scale: 1 });
 
   // Render sharp enough to read trail labels, within canvas limits.
-  const maxPixels = isIOS() ? IOS_SAFE_PIXELS : 64_000_000;
-  let scale = 8000 / Math.max(base.width, base.height);
-  scale = Math.min(scale, Math.sqrt(maxPixels / (base.width * base.height)));
+  const maxPixels = isIOS() ? IOS_SAFE_PIXELS : DESKTOP_PDF_PIXELS;
+  const scale = Math.min(
+    PDF_LONG_EDGE / Math.max(base.width, base.height),
+    Math.sqrt(maxPixels / (base.width * base.height)),
+  );
   const viewport = page.getViewport({ scale });
 
   const canvas = document.createElement('canvas');
@@ -186,18 +181,24 @@ async function loadPdf(file: File): Promise<LoadedImage> {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: ctx, viewport }).promise;
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not render PDF'))), 'image/png'),
-  );
-  const result: LoadedImage = {
-    blob,
-    name: baseName(file.name),
-    width: canvas.width,
-    height: canvas.height,
-  };
-  canvas.width = canvas.height = 0;
+  const { width, height } = canvas;
+  const blob = await canvasToBlob(canvas, 'image/png');
   await doc.destroy();
-  return result;
+  return { blob, name: baseName(file.name), width, height };
+}
+
+/**
+ * Encode a canvas, then release its pixel memory (iOS caps the total held by
+ * canvases, so a lingering one can make the next large image fail).
+ */
+export async function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
+  try {
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode the image'))), type, quality),
+    );
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
 }
 
 function isIOS() {

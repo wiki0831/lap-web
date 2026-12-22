@@ -1,15 +1,11 @@
 // The side panel / bottom sheet: fine controls for the open map.
 
-import type { Actions } from './actions';
+import { STEPS, type Actions } from './actions';
 import { store } from './state';
 import { $, holdRepeat } from './ui';
 
-const ROTATE_STEP = 0.2;
-const ROTATE_STEP_FAST = 5;
-const SCALE_STEP = 0.005;
-const SCALE_STEP_FAST = 0.05;
-const FAST_NUDGE_PX = 10;
 const OPACITY_STEP = 0.05;
+const speed = (e: PointerEvent) => (e.shiftKey ? 'fast' : 'slow');
 
 const input = (id: string) => $<HTMLInputElement>(id);
 
@@ -80,16 +76,16 @@ export function bindPanel(actions: Actions) {
   }
   for (const button of buttons('[data-rotate]')) {
     const dir = Number(button.dataset.rotate);
-    holdRepeat(button, (e) => actions.rotateBy(dir * (e.shiftKey ? ROTATE_STEP_FAST : ROTATE_STEP)));
+    holdRepeat(button, (e) => actions.rotateBy(dir * STEPS.rotateDeg[speed(e)]));
   }
   for (const button of buttons('[data-scale]')) {
     const dir = Number(button.dataset.scale);
     const axis = button.dataset.axis as 'width' | 'height';
-    holdRepeat(button, (e) => resizeAxis(axis, 1 + dir * (e.shiftKey ? SCALE_STEP_FAST : SCALE_STEP)));
+    holdRepeat(button, (e) => resizeAxis(axis, 1 + dir * STEPS.scale[speed(e)]));
   }
   for (const button of buttons('[data-nudge]')) {
     const [east, north] = button.dataset.nudge!.split(',').map(Number);
-    holdRepeat(button, (e) => actions.nudge(east, north, e.shiftKey ? FAST_NUDGE_PX : 1));
+    holdRepeat(button, (e) => actions.nudge(east, north, STEPS.nudgePx[speed(e)]));
   }
 
   $('bring').addEventListener('click', actions.bringToCenter);

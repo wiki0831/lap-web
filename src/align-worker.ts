@@ -20,13 +20,14 @@ import { normalizeDeg, type Placement } from './geo';
 export interface AlignRequest {
   /** The map image, already scaled to the working size. */
   bitmap: ImageBitmap;
-  /** Where to search around, and the photo's GPS if it has one. */
   /**
    * The overlay's current placement: refined directly if it's roughly right, else the
    * search is centered on it, tries its rotation first, then ±30° around that.
    */
   placement: Placement;
+  /** Where the photo was taken, if it has EXIF GPS. */
   gps?: { lat: number; lng: number };
+  /** How far around the placement to search, meters. */
   radiusM: number;
 }
 

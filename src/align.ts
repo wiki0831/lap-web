@@ -16,6 +16,7 @@
 // level pixels use index coordinates (pixel i is centered at i).
 
 import { fft2, nextPow2 } from './fft';
+import { EARTH_RADIUS, signedDeg } from './geo';
 
 export interface Gray {
   w: number;
@@ -87,7 +88,7 @@ export interface AlignInput {
 }
 
 const W15_SIZE = 256 * 2 ** 15;
-const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6_378_137;
+const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
 const COARSE_ZOOM = 14;
 const FINE_ZOOM = 15;
 const COARSE_GRID = 512; // FFT size
@@ -188,7 +189,7 @@ export async function align(input: AlignInput): Promise<AlignResult | undefined>
   }
 
   // 1. The expected rotation (north-up unless the overlay was turned): as fast as before.
-  const prior = (((input.rotationDeg ?? 0) % 360) + 540) % 360 - 180;
+  const prior = signedDeg(input.rotationDeg ?? 0);
   const first = best ? [] : searchAt(prior, (p) => onProgress?.('Searching…', 0.2 + 0.25 * p));
   if (!best) best = refineAll(first, 0.45, 0.55);
 
@@ -857,7 +858,7 @@ interface Match {
 
 /**
  * Warp the map into the level by T, match a grid of patches within ±radius px,
- * and fit a similarity to the matches with RANSAC.
+ * and fit the app's model (rotation, width/height scale, shift) to them with RANSAC.
  */
 function refineLevel(
   satF: Gray,
@@ -923,7 +924,7 @@ function refineLevel(
     }
 
   if (matches.length < 3) return undefined;
-  const fit = ransacFit(matches, o.threshold, decompose(T).theta);
+  const fit = ransacFit(matches, o.threshold);
   if (!fit) return undefined;
   const inl = matches.filter((_, i) => fit.inliers[i]);
   const errors = inl.map((m) => Math.hypot(...sub(applyT(fit.T, m.u, m.v), [m.x, m.y]))).sort((p, q) => p - q);
@@ -1174,15 +1175,23 @@ function solve4(N: number[], b: number[]): number[] | undefined {
 }
 
 /** RANSAC over 3-point affines for consensus, then the rotScale fit on the inliers. */
-function ransacFit(ms: Match[], threshold: number, theta0: number) {
+function ransacFit(ms: Match[], threshold: number) {
   let seed = 12345;
   const rand = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32;
   const pick = () => ms[Math.floor(rand() * ms.length)];
-  const inliersOf = (T: Affine) =>
-    ms.map((m) => {
-      const [x, y] = applyT(T, m.u, m.v);
-      return Math.hypot(x - m.x, y - m.y) < threshold;
-    });
+  const t2 = threshold * threshold;
+  const fits = (T: Affine, m: Match) => {
+    const dx = T.a * m.u + T.b * m.v + T.tx - m.x;
+    const dy = T.c * m.u + T.d * m.v + T.ty - m.y;
+    return dx * dx + dy * dy < t2;
+  };
+  // Hot loop (thousands of samples): count without allocating.
+  const countInliers = (T: Affine) => {
+    let n = 0;
+    for (const m of ms) if (fits(T, m)) n++;
+    return n;
+  };
+  const inliersOf = (T: Affine) => ms.map((m) => fits(T, m));
   let bestCount = 0;
   let bestT: Affine | undefined;
   for (let it = 0; it < 4000; it++) {
@@ -1191,17 +1200,17 @@ function ransacFit(ms: Match[], threshold: number, theta0: number) {
     // Reject wildly sheared or flipped samples early.
     const { sx, sy } = decompose(T);
     if (T.a * T.d - T.b * T.c <= 0 || sx / sy > 1.5 || sy / sx > 1.5) continue;
-    const count = inliersOf(T).filter(Boolean).length;
+    const count = countInliers(T);
     if (count > bestCount) {
       bestCount = count;
       bestT = T;
     }
   }
   if (!bestT || bestCount < 4) return undefined;
-  let T: Affine | undefined = bestT;
+  let T = bestT;
   let inliers = inliersOf(T);
   for (let k = 0; k < 3; k++) {
-    const next = fitRotScale(ms.filter((_, i) => inliers[i]), decompose(T).theta ?? theta0);
+    const next = fitRotScale(ms.filter((_, i) => inliers[i]), decompose(T).theta);
     if (!next) break;
     T = next;
     inliers = inliersOf(T);

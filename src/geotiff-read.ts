@@ -12,9 +12,6 @@ export interface GeoTiffRaster {
   rgba: Uint8ClampedArray;
   width: number;
   height: number;
-  /** Size of the full-resolution raster (pixels may be a reduced copy). */
-  fullWidth: number;
-  fullHeight: number;
   /** Where it goes; undefined for a plain TIFF without georeferencing. */
   placement?: Placement;
   /** e.g. "EPSG:32614". */
@@ -73,7 +70,7 @@ export async function readGeoTiff(data: Blob | ArrayBuffer, maxPixels: number): 
     hasAlpha = true;
   }
 
-  return { rgba, width, height, fullWidth, fullHeight, ...georef, hasAlpha };
+  return { rgba, width, height, ...georef, hasAlpha };
 }
 
 // ---------------------------------------------------------------- pixels
@@ -97,7 +94,7 @@ async function toRgba(image: GeoTIFFImage, width: number, height: number) {
       rgba[i * 4] = r;
       rgba[i * 4 + 1] = g;
       rgba[i * 4 + 2] = b;
-      rgba[i * 4 + 3] = channels === 4 ? out[i * 4 + 3] : 255;
+      rgba[i * 4 + 3] = channels === 4 ? out[i * channels + 3] : 255;
       if (nodata !== null && r === nodata && g === nodata && b === nodata) {
         rgba[i * 4 + 3] = 0;
         hasAlpha = true;

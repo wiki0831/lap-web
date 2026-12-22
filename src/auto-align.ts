@@ -6,8 +6,8 @@
 import type { Actions } from './actions';
 import type { AlignMessage, AlignRequest } from './align-worker';
 import { openCrop, type CropRect } from './crop';
-import { cropPlacement, type Placement } from './geo';
-import { decode, displayUrl } from './image';
+import { cropPlacement, signedDeg, type Placement } from './geo';
+import { canvasToBlob, decode, displayUrl } from './image';
 import { store } from './state';
 import { $, setBusy, toast } from './ui';
 
@@ -56,14 +56,16 @@ async function run(actions: Actions) {
     bitmap.close();
     return;
   }
+  // The analysis copy comes straight from this bitmap, so the crop needn't be decoded again.
+  const work = await workingCopy(bitmap, crop);
+  lap('working copy');
   const whole = crop.x === 0 && crop.y === 0 && crop.w === bitmap.width && crop.h === bitmap.height;
   if (!whole) {
     setBusy('Cropping…');
     try {
-      const blob = await cropBlob(bitmap, crop, doc.blob.type);
-      const scale = Math.min(1, Math.sqrt(MAX_CROP_PIXELS / (crop.w * crop.h)));
+      const { blob, width, height } = await cropBlob(bitmap, crop, doc.blob.type);
       store.replaceImage(
-        { blob, name: doc.name, width: Math.round(crop.w * scale), height: Math.round(crop.h * scale), gps: doc.gps },
+        { blob, name: doc.name, width, height, gps: doc.gps },
         // Same spot, size and rotation on the map as that part had before. The crop is in
         // the decoded bitmap's pixels, which can be fewer than doc.width × doc.height.
         cropPlacement(doc.placement, {
@@ -75,18 +77,17 @@ async function run(actions: Actions) {
       );
     } catch (err) {
       bitmap.close();
+      work.close();
       setBusy(null);
       toast(`Couldn’t crop the image: ${(err as Error).message}`, 5000);
       return;
     }
+    lap('crop');
   }
   bitmap.close();
-  lap('crop');
 
   // 2. Match against satellite imagery in a worker.
   const current = store.doc!;
-  const work = await workingCopy(current.blob);
-  lap('working copy');
   const worker = new Worker(new URL('./align-worker.ts', import.meta.url), { type: 'module' });
   const cancel = () => {
     worker.terminate();
@@ -160,7 +161,7 @@ function animateTo(target: Placement, actions: Actions): Promise<void> {
     return Promise.resolve();
   }
   actions.fitToOverlay(target, ANIMATION_MS);
-  const turn = ((((target.rotation - start.rotation) % 360) + 540) % 360) - 180; // the short way round
+  const turn = signedDeg(target.rotation - start.rotation);
   const t0 = performance.now();
   return new Promise((resolve) => {
     const frame = (now: number) => {
@@ -185,37 +186,24 @@ function animateTo(target: Placement, actions: Actions): Promise<void> {
   });
 }
 
-/** The map image, scaled for analysis, as a transferable bitmap. */
-async function workingCopy(blob: Blob): Promise<ImageBitmap> {
-  const full = await decode(blob);
-  const s = Math.min(1, WORK_LONG_EDGE / Math.max(full.width, full.height));
-  if (s === 1) return full;
-  const small = await createImageBitmap(full, {
-    resizeWidth: Math.max(1, Math.round(full.width * s)),
-    resizeHeight: Math.max(1, Math.round(full.height * s)),
+/** The cropped map, scaled for analysis, as a transferable bitmap. */
+function workingCopy(bitmap: ImageBitmap, r: CropRect): Promise<ImageBitmap> {
+  const s = Math.min(1, WORK_LONG_EDGE / Math.max(r.w, r.h));
+  return createImageBitmap(bitmap, r.x, r.y, r.w, r.h, {
+    resizeWidth: Math.max(1, Math.round(r.w * s)),
+    resizeHeight: Math.max(1, Math.round(r.h * s)),
     resizeQuality: 'high',
   });
-  full.close();
-  return small;
 }
 
-async function cropBlob(bitmap: ImageBitmap, r: CropRect, type: string): Promise<Blob> {
+async function cropBlob(bitmap: ImageBitmap, r: CropRect, type: string) {
   const s = Math.min(1, Math.sqrt(MAX_CROP_PIXELS / (r.w * r.h)));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(r.w * s);
-  canvas.height = Math.round(r.h * s);
+  const width = (canvas.width = Math.round(r.w * s));
+  const height = (canvas.height = Math.round(r.h * s));
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, r.x, r.y, r.w, r.h, 0, 0, canvas.width, canvas.height);
-  const png = type === 'image/png';
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('could not encode'))),
-      png ? 'image/png' : 'image/jpeg',
-      0.92,
-    ),
-  );
-  canvas.width = canvas.height = 0;
-  return blob;
+  ctx.drawImage(bitmap, r.x, r.y, r.w, r.h, 0, 0, width, height);
+  const blob = await canvasToBlob(canvas, type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92);
+  return { blob, width, height };
 }
-
