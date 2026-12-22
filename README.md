@@ -16,7 +16,8 @@ server, no account, nothing uploaded — and works offline once installed.
    - the round handle rotates (Shift snaps to 15°)
    - fine controls: opacity, rotation, size in meters, center lat/lon, nudge pad
    - keys: arrows nudge · `[` `]` rotate · `-` `=` scale · Shift ×10 · `F` zoom to map · `L` lock · ⌘/Ctrl-Z undo
-4. **Export GeoTIFF**, then **Download** — or on iPhone, **Share / Open in…** → Avenza Maps.
+4. Pick a resolution, **Export GeoTIFF**, then **Download** — or on iPhone, **Share / Open in…** → Avenza Maps.
+   **GDAL command** shows the equivalent `gdal_translate` + `gdalwarp` to run on the original file.
 
 Work is saved on the device automatically and restored on the next visit.
 
@@ -24,8 +25,10 @@ Work is saved on the device automatically and restored on the next visit.
 
 - EPSG:3857 (Web Mercator), north-up, square pixels at the image's native resolution
   (or ½ / ¼), so it opens anywhere without special rotation support
-- 8-bit RGBA with transparent corners (or RGB on white), tiled 512×512, Deflate + predictor
-- written by a small in-browser encoder ([src/geotiff.ts](src/geotiff.ts)); no GDAL/WASM needed
+- JPEG tiles (quality 90, 512×512, ~5× smaller than lossless on photos/scans), with the area
+  outside the map transparent via a GDAL internal mask — the layout of `gdal_translate -mask 4`
+- written by a small in-browser encoder ([src/geotiff.ts](src/geotiff.ts), [src/tiff.ts](src/tiff.ts));
+  no GDAL/WASM needed. Its output matches the shown GDAL command (same extent and mask)
 
 ## Offline on iPhone
 
@@ -42,14 +45,15 @@ It then launches full-screen and runs without internet:
 
 ```sh
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173, also on your LAN IP
 npm run build     # static site in dist/
 npm run preview   # serve dist/ (service worker active)
 npm run icons     # re-render PNG icons from public/icon.svg (needs Chrome)
 ```
 
-To test on a phone on the same Wi-Fi: `npm run dev -- --host`. Geolocation and the
-service worker need HTTPS on a real device, so for full testing deploy it.
+Dev and preview servers listen on the network, so a phone on the same Wi-Fi can open the
+printed `Network:` URL. Geolocation and offline mode need HTTPS on a real device, so for full
+testing deploy it.
 
 ## Deploy (free)
 
@@ -69,7 +73,8 @@ service worker need HTTPS on a real device, so for full testing deploy it.
 | [src/editor.ts](src/editor.ts) | On-map handles: move, scale, stretch, rotate, pinch |
 | [src/overlay-layer.ts](src/overlay-layer.ts) | Draws the image on the map |
 | [src/panel.ts](src/panel.ts), [src/export-panel.ts](src/export-panel.ts) | Fine controls and export UI |
-| [src/export.ts](src/export.ts), [src/geotiff.ts](src/geotiff.ts) | Rendering and GeoTIFF encoding |
+| [src/export.ts](src/export.ts), [src/geotiff.ts](src/geotiff.ts), [src/tiff.ts](src/tiff.ts) | Rendering, GeoTIFF encoding, TIFF layout |
+| [src/gdal-command.ts](src/gdal-command.ts) | The equivalent GDAL CLI command |
 | [src/image.ts](src/image.ts) | Loading images / PDFs, EXIF GPS |
 | [src/storage.ts](src/storage.ts) | IndexedDB autosave |
 | [src/search.ts](src/search.ts), [src/keyboard.ts](src/keyboard.ts), [src/files.ts](src/files.ts), [src/actions.ts](src/actions.ts) | Search & location, shortcuts, file open, view-relative edits |

@@ -20,6 +20,9 @@ function tileCache(name: string, urlPattern: RegExp, maxEntries = 4000) {
 export default defineConfig({
   // Relative base so the build works on GitHub Pages sub-paths and any static host.
   base: './',
+  // Listen on all interfaces so phones on the same network can open it.
+  server: { host: true },
+  preview: { host: true },
   build: {
     // MapLibre alone is ~1 MB; give it its own long-cached chunk.
     chunkSizeWarningLimit: 1100,

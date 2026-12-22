@@ -25,9 +25,9 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>
       </button>
       <select id="basemap" class="basemap" aria-label="Base map">
+        <option value="satellite">Satellite</option>
         <option value="topo">Topo</option>
         <option value="streets">Streets</option>
-        <option value="satellite">Satellite</option>
       </select>
     </header>
 
@@ -112,13 +112,6 @@
         <details class="export" open>
           <summary>Export GeoTIFF</summary>
           <div class="row">
-            <label for="background">Outside map</label>
-            <select id="background">
-              <option value="transparent">Transparent</option>
-              <option value="white">White</option>
-            </select>
-          </div>
-          <div class="row">
             <label for="resolution">Resolution</label>
             <select id="resolution">
               <option value="1">Full</option>
@@ -133,6 +126,12 @@
             <button id="download" type="button">Download</button>
             <button id="share" type="button" hidden>Share / Open in…</button>
           </div>
+          <details class="gdal">
+            <summary>GDAL command</summary>
+            <p class="muted small">Same export with GDAL, run on your original image.</p>
+            <pre id="gdal-command"></pre>
+            <button id="copy-gdal" type="button">Copy</button>
+          </details>
         </details>
 
         <div class="panel-foot">

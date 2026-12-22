@@ -265,6 +265,32 @@ button, input, select { font: inherit; color: inherit; }
 .export-result { display: flex; gap: 8px; margin-top: 10px; }
 .export-result button { flex: 1; height: 40px; font-size: 15px; font-weight: 600; }
 
+.gdal { margin-top: 12px; }
+.gdal summary { font-size: 13.5px; color: var(--muted); cursor: pointer; padding: 4px 0; }
+.gdal p { margin: 4px 0 6px; }
+.gdal pre {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 180px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--soft);
+  font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.gdal button {
+  margin-top: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--soft);
+  cursor: pointer;
+  font-size: 13.5px;
+}
+
 .panel-foot { display: flex; justify-content: space-between; margin-top: 14px; }
 .link { border: 0; background: none; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 13.5px; }
 .link.danger { color: var(--danger); }

@@ -8,12 +8,9 @@ import type { Doc } from './state';
 /** Refuse outputs beyond this; they exhaust memory on phones and most laptops. */
 export const MAX_EXPORT_MEGAPIXELS = 600;
 
-export type Background = 'transparent' | 'white';
-
 export interface ExportOptions {
   /** Fraction of the source image's native resolution (1, 0.5, 0.25). */
   scale: number;
-  background: Background;
   onProgress?: (fraction: number) => void;
 }
 
@@ -26,24 +23,18 @@ export async function exportGeoTiff(doc: Doc, opts: ExportOptions): Promise<File
   const bitmap = await decode(doc.blob);
   try {
     const plan = planExport(doc.placement, bitmap.width, bitmap.height, opts.scale);
-    const opaque = opts.background === 'white';
     const ctx = createTileContext();
     const [a, b, c, d, e, f] = plan.transform;
 
     const blob = await writeGeoTiff({
       plan,
-      channels: opaque ? 3 : 4,
       onProgress: opts.onProgress,
       renderTile: (tx, ty) => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, TILE, TILE);
-        if (opaque) {
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(0, 0, TILE, TILE);
-        }
         ctx.setTransform(a, b, c, d, e - tx * TILE, f - ty * TILE);
         ctx.drawImage(bitmap, 0, 0);
-        return ctx.getImageData(0, 0, TILE, TILE).data;
+        return ctx;
       },
     });
     return new File([blob], tiffFilename(doc.name), { type: 'image/tiff' });

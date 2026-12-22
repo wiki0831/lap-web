@@ -5,7 +5,7 @@ import type { StyleSpecification } from 'maplibre-gl';
 
 export type BasemapId = 'topo' | 'streets' | 'satellite';
 
-export const DEFAULT_BASEMAP: BasemapId = 'topo';
+export const DEFAULT_BASEMAP: BasemapId = 'satellite';
 
 export const BASEMAPS: Record<BasemapId, string | StyleSpecification> = {
   topo: rasterStyle(

@@ -11,15 +11,19 @@ const LAYER = 'overlay';
 export function bindOverlayLayer(map: MLMap) {
   let url: string | undefined;
   let loadToken = 0;
+  // Whether layers can be added. Not map.isStyleLoaded(): that stays false
+  // while basemap tiles download, and 'style.load' won't fire again.
+  let styleReady = false;
 
   const remove = () => {
+    if (!styleReady) return;
     if (map.getLayer(LAYER)) map.removeLayer(LAYER);
     if (map.getSource(SOURCE)) map.removeSource(SOURCE);
   };
 
   const add = () => {
     const doc = store.doc;
-    if (!doc || !url || !map.isStyleLoaded()) return;
+    if (!doc || !url || !styleReady) return;
     remove();
     map.addSource(SOURCE, { type: 'image', url, coordinates: lngLatCorners(doc.placement) });
     map.addLayer({
@@ -44,8 +48,12 @@ export function bindOverlayLayer(map: MLMap) {
     add();
   };
 
-  // A basemap switch replaces the style, which drops our layer.
-  map.on('style.load', add);
+  // A basemap switch replaces the style, which drops our layer; re-add it.
+  map.on('styledataloading', () => (styleReady = false));
+  map.on('style.load', () => {
+    styleReady = true;
+    add();
+  });
 
   store.subscribe((change) => {
     const doc = store.doc;

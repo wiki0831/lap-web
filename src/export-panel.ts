@@ -1,6 +1,8 @@
-// The "Export GeoTIFF" section: options, progress, download and share.
+// The "Export GeoTIFF" section: resolution, progress, download/share, and the
+// equivalent GDAL command.
 
-import { exportGeoTiff, previewExport, type Background } from './export';
+import { exportGeoTiff, previewExport } from './export';
+import { gdalCommand } from './gdal-command';
 import { store } from './state';
 import { $, toast } from './ui';
 
@@ -11,7 +13,7 @@ export function bindExportPanel() {
   const result = $('export-result');
   const shareButton = $('share');
   const resolution = $<HTMLSelectElement>('resolution');
-  const background = $<HTMLSelectElement>('background');
+  const command = $('gdal-command');
 
   let exported: File | undefined;
 
@@ -30,6 +32,7 @@ export function bindExportPanel() {
       `${plan.width.toLocaleString()} × ${plan.height.toLocaleString()} px · ${meters} m/px · EPSG:3857` +
       (plan.tooLarge ? ' — too large, pick a lower resolution' : '');
     exportButton.disabled = plan.tooLarge;
+    command.textContent = gdalCommand(doc, plan);
   };
 
   store.subscribe((change) => {
@@ -37,12 +40,20 @@ export function bindExportPanel() {
     invalidate();
     showInfo();
   });
-  for (const select of [resolution, background]) {
-    select.addEventListener('change', () => {
-      invalidate();
-      showInfo();
-    });
-  }
+  resolution.addEventListener('change', () => {
+    invalidate();
+    showInfo();
+  });
+
+  $('copy-gdal').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent ?? '');
+      toast('GDAL command copied');
+    } catch {
+      getSelection()?.selectAllChildren(command); // fall back to manual copy
+      toast('Select-all done — press ⌘C / Ctrl-C to copy');
+    }
+  });
 
   exportButton.addEventListener('click', async () => {
     const doc = store.doc;
@@ -54,7 +65,6 @@ export function bindExportPanel() {
     try {
       exported = await exportGeoTiff(doc, {
         scale: Number(resolution.value),
-        background: background.value as Background,
         onProgress: (f) => (progressFill.style.width = `${Math.round(f * 100)}%`),
       });
       result.hidden = false;
