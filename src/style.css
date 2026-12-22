@@ -10,8 +10,12 @@
   --danger: #b3261e;
   --radius: 12px;
   --shadow: 0 6px 24px rgba(10, 20, 15, 0.18);
+  /* Status bar / Dynamic Island area. Safari tints its top bar from the root background. */
+  --bar: var(--bg);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Space below the layout viewport on iOS 26 home-screen apps (src/viewport.ts). */
+  --gap: var(--viewport-gap, 0px);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
@@ -31,11 +35,28 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe5e0; }
+/* Safari tints its top bar from this; it also fills any area fixed elements miss. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+/* Installed app (black-translucent): the map runs under the status bar. Keep a dark
+   strip behind it in light mode too, so the status text reads whether iOS draws it
+   white or adapts it to what is underneath. */
+@media (display-mode: standalone) and (prefers-color-scheme: light) {
+  :root { --bar: #1f3d2b; }
+}
 button, input, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
-#map { position: fixed; inset: 0; }
+#map { position: fixed; inset: 0 0 calc(-1 * var(--gap)); }
+.statusbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--bar);
+  z-index: 6;
+  pointer-events: none;
+}
 
 /* ---------- top bar ---------- */
 .topbar {
@@ -101,9 +122,9 @@ button, input, select { font: inherit; color: inherit; }
 .icon-btn.small { width: 34px; height: 34px; box-shadow: none; background: var(--soft); border-radius: 9px; }
 .icon-btn.small svg { width: 18px; height: 18px; }
 .icon-btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
-/* Drag & move toggle: the slash shows only while on-map editing is off. */
-#lock .slash { display: none; }
-#lock[aria-pressed='true'] .slash { display: inline; }
+/* Drag & move toggle: open padlock while on-map editing is on, closed while off. */
+#lock .shackle-closed, #lock[aria-pressed='true'] .shackle-open { display: none; }
+#lock[aria-pressed='true'] .shackle-closed { display: inline; }
 .icon-btn:disabled { opacity: 0.4; cursor: default; }
 
 .basemap {
@@ -398,16 +419,31 @@ button, input, select { font: inherit; color: inherit; }
   display: grid;
   place-content: center;
   justify-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.busy-card {
+  display: grid;
+  justify-items: center;
   gap: 12px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 22px 26px 18px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow);
   font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -415,12 +451,14 @@ button, input, select { font: inherit; color: inherit; }
 #busy-cancel {
   margin-top: 4px;
   padding: 8px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 0;
   border-radius: 10px;
-  background: transparent;
-  color: #fff;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 500;
   cursor: pointer;
 }
+#busy-cancel:active { background: var(--line); }
 
 /* ---------- crop dialog ---------- */
 .crop {
@@ -519,11 +557,11 @@ button, input, select { font: inherit; color: inherit; }
     left: 0;
     right: 0;
     top: auto;
-    bottom: 0;
+    bottom: calc(-1 * var(--gap));
     width: auto;
-    max-height: 52%;
+    max-height: calc(52% + var(--gap));
     border-radius: 16px 16px 0 0;
-    padding-bottom: var(--safe-bottom);
+    padding-bottom: calc(var(--safe-bottom) + var(--gap));
   }
   .panel-grip {
     display: grid;

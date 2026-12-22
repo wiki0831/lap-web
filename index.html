@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1f3d2b" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b2320" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="Line up a trail map image on a real map and export a GeoTIFF for QGIS and other GIS apps, or view one. Free, runs in your browser, works offline." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -15,6 +16,7 @@
   </head>
   <body>
     <div id="map"></div>
+    <div class="statusbar" aria-hidden="true"></div>
 
     <header class="topbar">
       <form id="search" class="search" autocomplete="off">
@@ -59,7 +61,7 @@
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
         <button id="lock" class="icon-btn small" type="button" title="Disable drag &amp; move on the map (L)" aria-label="Disable drag and move on the map" aria-pressed="false">
-          <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/><path class="slash" d="M4 4l16 16"/></svg>
+          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle-open" d="M8 11V7a4 4 0 0 1 7.75-1.4"/><path class="shackle-closed" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
       </div>
 
@@ -163,7 +165,7 @@
     <input id="file" type="file" accept="image/*,.heic,.heif,.pdf,application/pdf,.tif,.tiff,image/tiff" hidden />
     <div id="drop" class="drop" hidden><div>Drop map image, PDF or GeoTIFF</div></div>
     <div id="toast" class="toast" role="status" hidden></div>
-    <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">Loading…</span><button id="busy-cancel" type="button" hidden>Cancel</button></div>
+    <div id="busy" class="busy" hidden><div class="busy-card"><div class="spinner"></div><span id="busy-text">Loading…</span><button id="busy-cancel" type="button" hidden>Cancel</button></div></div>
 
     <div id="crop" class="crop" hidden>
       <div class="crop-bar">

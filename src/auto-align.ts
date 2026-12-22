@@ -126,10 +126,14 @@ async function run(actions: Actions) {
         confirm(`Found a possible match, but it’s uncertain (${confidence}). Apply it anyway? (You can undo.)`);
       if (!apply) return;
       await animateTo(message.placement, actions);
+      // Show the result: lock it so panning the map can't nudge it, and (on phones)
+      // fold the bottom sheet away. The grip and the lock button bring both back.
+      store.setLocked(true);
+      $('panel').classList.add('collapsed');
       toast(
         message.confident
-          ? `Aligned · ${confidence} · ±${Math.max(1, Math.round(message.medianErrorM))} m typical (${message.inliers} matching spots). Check it; ⌘Z undoes.`
-          : `Applied an uncertain match (${confidence}). Check it carefully; ⌘Z undoes.`,
+          ? `Aligned · ${confidence} · ±${Math.max(1, Math.round(message.medianErrorM))} m typical (${message.inliers} matching spots). Locked; tap 🔒 to adjust, ⌘Z undoes.`
+          : `Applied an uncertain match (${confidence}). Locked; check it carefully, tap 🔒 to adjust, ⌘Z undoes.`,
         7000,
       );
       break;

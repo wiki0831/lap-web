@@ -10,6 +10,8 @@ export interface MapImage {
   height: number;
   /** Where the photo was taken (EXIF GPS), kept for auto-align. */
   gps?: { lat: number; lng: number };
+  /** Opened from a GeoTIFF: shown as a viewer, locked with the controls folded away. */
+  georeferenced?: boolean;
 }
 
 export interface Doc extends MapImage {
@@ -52,7 +54,8 @@ class Store {
   open(doc: Doc) {
     this.doc = doc;
     this.clearHistory();
-    this.locked = false;
+    // Emitted with 'open', so the editor and panel see it at once (also on restore).
+    this.locked = !!doc.georeferenced;
     this.emit('open');
   }
 

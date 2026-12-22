@@ -49,10 +49,9 @@ export function bindFiles(map: MLMap) {
   /** A GeoTIFF: open it where it belongs, as a viewer (on-map editing off). */
   const openPlaced = (image: LoadedImage, placement: Placement) => {
     const { placement: _p, crs, ...rest } = image;
-    store.open({ ...rest, placement, opacity: GEOTIFF_OPACITY });
-    store.setLocked(true);
+    store.open({ ...rest, placement, opacity: GEOTIFF_OPACITY, georeferenced: true });
     map.fitBounds(placementBounds(placement), { padding: 60, maxZoom: 18, duration: 0 });
-    toast(`Opened GeoTIFF (${crs}). Drag & move is off; press L or ✥ to edit it.`, 5000);
+    toast(`Opened GeoTIFF (${crs}). Locked; tap 🔒 or press L to edit it.`, 5000);
   };
 
   $('open-empty').addEventListener('click', pick);

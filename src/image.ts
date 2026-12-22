@@ -3,6 +3,7 @@
 
 import type { Placement } from './geo';
 import type { MapImage } from './state';
+import type { TiffMessage, TiffRequest } from './tiff-worker';
 
 /** A loaded map; `gps` is set when the photo has an EXIF position. */
 export interface LoadedImage extends MapImage {
@@ -37,7 +38,7 @@ export async function loadFile(
   // Before the browser decoder: Safari would show a TIFF but drop its georeferencing.
   if (await isTiff(file)) {
     onStatus?.('Reading GeoTIFF…');
-    return loadTiff(file);
+    return loadTiff(file, onStatus);
   }
 
   let blob: Blob = file;
@@ -80,28 +81,43 @@ async function isTiff(blob: Blob): Promise<boolean> {
   return le || be;
 }
 
-async function loadTiff(file: File): Promise<LoadedImage> {
-  const { readGeoTiff, UnsupportedCrsError } = await import('./geotiff-read');
-  let raster;
+/** Decode and re-encode a GeoTIFF in a worker (src/tiff-worker.ts), keeping the page responsive. */
+async function loadTiff(file: File, onStatus?: (message: string) => void): Promise<LoadedImage> {
+  const worker = new Worker(new URL('./tiff-worker.ts', import.meta.url), { type: 'module' });
   try {
-    raster = await readGeoTiff(file, isIOS() ? IOS_SAFE_PIXELS : DESKTOP_RASTER_PIXELS);
-  } catch (err) {
-    if (err instanceof UnsupportedCrsError) {
-      throw new Error(
-        `its coordinate system (${err.message}) isn’t supported. Reproject it first, e.g. gdalwarp -t_srs EPSG:3857 in.tif out.tif`,
-      );
+    const result = await new Promise<Extract<TiffMessage, { type: 'result' }>>((resolve, reject) => {
+      worker.onerror = (e) => reject(new Error(e.message || 'the GeoTIFF reader failed to start'));
+      worker.onmessage = (e: MessageEvent<TiffMessage>) => {
+        const m = e.data;
+        if (m.type === 'status') onStatus?.(m.message);
+        else if (m.type === 'result') resolve(m);
+        else if (m.unsupportedCrs) {
+          reject(
+            new Error(
+              `its coordinate system (${m.message}) isn’t supported. Reproject it first, e.g. gdalwarp -t_srs EPSG:3857 in.tif out.tif`,
+            ),
+          );
+        } else reject(new Error(m.message));
+      };
+      const request: TiffRequest = { file, maxPixels: isIOS() ? IOS_SAFE_PIXELS : DESKTOP_RASTER_PIXELS };
+      worker.postMessage(request);
+    });
+
+    const { width, height } = result;
+    let blob = result.blob;
+    if (!blob) {
+      onStatus?.('Preparing image…');
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')!.putImageData(new ImageData(result.rgba!, width, height), 0, 0);
+      // Keep transparency (outside the map) losslessly; otherwise JPEG keeps storage small.
+      blob = await canvasToBlob(canvas, result.hasAlpha ? 'image/png' : 'image/jpeg', 0.92);
     }
-    throw err;
+    return { blob, name: baseName(file.name), width, height, placement: result.placement, crs: result.crs };
+  } finally {
+    worker.terminate();
   }
-  const { rgba, width, height } = raster;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext('2d')!.putImageData(new ImageData(rgba as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
-  // Keep transparency (outside the map) losslessly; otherwise JPEG keeps storage small.
-  const type = raster.hasAlpha ? 'image/png' : 'image/jpeg';
-  const blob = await canvasToBlob(canvas, type, 0.92);
-  return { blob, name: baseName(file.name), width, height, placement: raster.placement, crs: raster.crs };
 }
 
 const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);

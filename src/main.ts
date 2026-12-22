@@ -16,9 +16,11 @@ import { bindLocate, bindSearch } from './search';
 import { store } from './state';
 import { bindPersistence } from './storage';
 import { $ } from './ui';
+import { bindViewportGap } from './viewport';
 
 // Offline support: caches the app (and viewed map tiles) for use without internet.
 registerSW({ immediate: true });
+bindViewportGap();
 
 const VIEW_KEY = 'view';
 const BASEMAP_KEY = 'basemap';
@@ -30,8 +32,8 @@ const editor = new OverlayEditor(map, {
   keepAspect: () => store.keepAspect,
 });
 store.subscribe((change) => {
-  if (change === 'lock') editor.setLocked(store.locked);
-  else editor.set(store.doc?.placement);
+  if (change === 'lock' || change === 'open') editor.setLocked(store.locked);
+  if (change !== 'lock') editor.set(store.doc?.placement);
 });
 
 const actions = createActions(map);

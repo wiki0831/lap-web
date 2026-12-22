@@ -40,7 +40,8 @@ export function bindPanel(actions: Actions) {
   };
 
   store.subscribe((change) => {
-    if (change === 'open') panel.classList.remove('collapsed');
+    // A GeoTIFF opens as a viewer: controls folded away (the grip shows them).
+    if (change === 'open') panel.classList.toggle('collapsed', !!store.doc?.georeferenced);
     sync();
   });
 
