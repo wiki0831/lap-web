@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1f3d2b" />
+    <meta name="description" content="Line up a trail map image on a real map and export a GeoTIFF for Avenza Maps, QGIS and other GIS apps. Free, runs in your browser, works offline." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Georef" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>Georeferencer · Trail map to GeoTIFF</title>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <header class="topbar">
+      <form id="search" class="search" autocomplete="off">
+        <input id="search-input" type="search" placeholder="Search a place or paste lat, lon" aria-label="Search location" enterkeyhint="search" />
+        <ul id="search-results" class="search-results" hidden></ul>
+      </form>
+      <button id="locate" class="icon-btn" type="button" title="My location" aria-label="My location">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>
+      </button>
+      <select id="basemap" class="basemap" aria-label="Base map">
+        <option value="topo">Topo</option>
+        <option value="streets">Streets</option>
+        <option value="satellite">Satellite</option>
+      </select>
+    </header>
+
+    <section id="empty" class="empty">
+      <div class="empty-card">
+        <h1>Georeference a trail map</h1>
+        <ol>
+          <li>Search for the area the map covers.</li>
+          <li>Open the map image or PDF.</li>
+          <li>Drag, scale and rotate it until the trails line up.</li>
+          <li>Export a GeoTIFF for Avenza Maps, QGIS and other map apps.</li>
+        </ol>
+        <button id="open-empty" class="primary" type="button">Open a map image or PDF</button>
+        <p class="muted">Or drop a file here. Everything stays on your device.</p>
+      </div>
+    </section>
+
+    <aside id="panel" class="panel" hidden>
+      <button id="panel-toggle" class="panel-grip" type="button" aria-label="Show or hide controls"><span></span></button>
+      <div class="panel-head">
+        <input id="name" class="name" aria-label="Map name" spellcheck="false" />
+        <button id="undo" class="icon-btn small" type="button" title="Undo (⌘Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+        </button>
+        <button id="fit" class="icon-btn small" type="button" title="Zoom to map (F)" aria-label="Zoom to map">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button id="lock" class="icon-btn small" type="button" title="Lock overlay (L)" aria-label="Lock overlay" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <div class="row">
+          <label for="opacity">Opacity</label>
+          <input id="opacity" type="range" min="0" max="1" step="0.01" />
+          <output id="opacity-out"></output>
+        </div>
+
+        <div class="row">
+          <label for="rotation">Rotate</label>
+          <input id="rotation-range" type="range" min="0" max="360" step="0.1" aria-label="Rotation" />
+          <span class="num"><input id="rotation" type="number" step="0.1" inputmode="decimal" />°</span>
+          <span class="steppers">
+            <button type="button" data-rotate="-1" aria-label="Rotate counterclockwise">−</button>
+            <button type="button" data-rotate="1" aria-label="Rotate clockwise">+</button>
+          </span>
+        </div>
+
+        <div class="row">
+          <label for="width">Size</label>
+          <span class="size">
+            <span class="num"><input id="width" type="number" step="any" inputmode="decimal" aria-label="Width in meters" />m</span>
+            <span class="times">×</span>
+            <span class="num"><input id="height" type="number" step="any" inputmode="decimal" aria-label="Height in meters" />m</span>
+          </span>
+          <span class="steppers">
+            <button type="button" data-scale="-1" aria-label="Shrink">−</button>
+            <button type="button" data-scale="1" aria-label="Grow">+</button>
+          </span>
+        </div>
+        <div class="row sub">
+          <label class="check"><input id="aspect" type="checkbox" checked /> Lock ratio</label>
+          <button id="reset-aspect" class="link" type="button" title="Undo any stretching">Reset to image ratio</button>
+        </div>
+
+        <div class="row position">
+          <label>Center</label>
+          <div class="coords">
+            <span class="num"><input id="lat" type="number" step="0.000001" inputmode="decimal" aria-label="Latitude" />°N</span>
+            <span class="num"><input id="lng" type="number" step="0.000001" inputmode="decimal" aria-label="Longitude" />°E</span>
+          </div>
+          <div class="pad" aria-label="Nudge">
+            <button type="button" data-nudge="0,1" aria-label="Nudge north">↑</button>
+            <button type="button" data-nudge="-1,0" aria-label="Nudge west">←</button>
+            <button type="button" id="bring" title="Move to center of view" aria-label="Move to center of view">◎</button>
+            <button type="button" data-nudge="1,0" aria-label="Nudge east">→</button>
+            <button type="button" data-nudge="0,-1" aria-label="Nudge south">↓</button>
+          </div>
+        </div>
+
+        <details class="export" open>
+          <summary>Export GeoTIFF</summary>
+          <div class="row">
+            <label for="background">Outside map</label>
+            <select id="background">
+              <option value="transparent">Transparent</option>
+              <option value="white">White</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="resolution">Resolution</label>
+            <select id="resolution">
+              <option value="1">Full</option>
+              <option value="0.5">Half</option>
+              <option value="0.25">Quarter</option>
+            </select>
+          </div>
+          <p id="export-info" class="muted small"></p>
+          <button id="export" class="primary" type="button">Export GeoTIFF</button>
+          <div id="progress" class="progress" hidden><div></div></div>
+          <div id="export-result" class="export-result" hidden>
+            <button id="download" type="button">Download</button>
+            <button id="share" type="button" hidden>Share / Open in…</button>
+          </div>
+        </details>
+
+        <div class="panel-foot">
+          <button id="replace" class="link" type="button">Open another map</button>
+          <button id="remove" class="link danger" type="button">Remove</button>
+        </div>
+        <p class="muted small keys">Arrows nudge · [ ] rotate · − = scale · Shift = 10× · Shift-drag corner = stretch, rotate handle = snap 15°</p>
+      </div>
+    </aside>
+
+    <input id="file" type="file" accept="image/*,.pdf,application/pdf" hidden />
+    <div id="drop" class="drop" hidden><div>Drop map image or PDF</div></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">Loading…</span></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

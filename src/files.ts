@@ -1,0 +1,91 @@
+// Opening, restoring and removing the map image.
+
+import maplibregl, { type Map as MLMap } from 'maplibre-gl';
+import { placementInView } from './actions';
+import { loadFile } from './image';
+import { store } from './state';
+import { loadDoc } from './storage';
+import { $, setBusy, toast } from './ui';
+
+const DEFAULT_OPACITY = 0.6;
+/** Below this zoom the view is too wide to be the trail map's area. */
+const REGIONAL_ZOOM = 8;
+const GPS_ZOOM = 13;
+
+export function bindFiles(map: MLMap) {
+  const picker = $<HTMLInputElement>('file');
+
+  const pick = () => {
+    picker.value = '';
+    picker.click();
+  };
+
+  const open = async (file: File) => {
+    setBusy(/\.pdf$/i.test(file.name) ? 'Rendering PDF…' : 'Loading image…');
+    try {
+      const image = await loadFile(file);
+      if (image.gps) {
+        map.jumpTo({ center: image.gps, zoom: Math.max(map.getZoom(), GPS_ZOOM) });
+        toast('Placed at the photo’s GPS location.');
+      } else if (map.getZoom() < REGIONAL_ZOOM) {
+        toast('Tip: search for the area, then tap ◎ to bring the map there.', 5000);
+      }
+      store.open({ ...image, placement: placementInView(map, image), opacity: DEFAULT_OPACITY });
+    } catch (err) {
+      console.error(err);
+      toast(`Couldn’t open that file: ${(err as Error).message || 'unsupported format'}`, 5000);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  $('open-empty').addEventListener('click', pick);
+  $('replace').addEventListener('click', pick);
+  picker.addEventListener('change', () => {
+    const file = picker.files?.[0];
+    if (file) void open(file);
+  });
+
+  $('remove').addEventListener('click', () => {
+    if (store.doc && confirm('Remove this map? Its alignment will be lost.')) store.close();
+  });
+
+  bindDropAndPaste(open);
+}
+
+/** Reopen the map from the last visit, if any. */
+export async function restoreLastDoc(map: MLMap) {
+  const doc = await loadDoc().catch(() => undefined);
+  if (!doc) return;
+  store.open(doc);
+  const { lng, lat } = doc.placement;
+  if (!map.getBounds().contains(new maplibregl.LngLat(lng, lat))) map.jumpTo({ center: [lng, lat] });
+}
+
+function bindDropAndPaste(open: (file: File) => void) {
+  const overlay = $('drop');
+  let depth = 0;
+
+  window.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    depth++;
+    overlay.hidden = false;
+  });
+  window.addEventListener('dragleave', () => {
+    depth = Math.max(0, depth - 1);
+    if (!depth) overlay.hidden = true;
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    depth = 0;
+    overlay.hidden = true;
+    const file = e.dataTransfer?.files?.[0];
+    if (file) open(file);
+  });
+
+  window.addEventListener('paste', (e) => {
+    const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+    if (file) open(file);
+  });
+}
