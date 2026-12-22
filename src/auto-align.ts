@@ -6,7 +6,7 @@
 import type { Actions } from './actions';
 import type { AlignMessage, AlignRequest } from './align-worker';
 import { openCrop, type CropRect } from './crop';
-import { cropPlacement } from './geo';
+import { cropPlacement, type Placement } from './geo';
 import { decode, displayUrl } from './image';
 import { store } from './state';
 import { $, setBusy, toast } from './ui';
@@ -119,17 +119,17 @@ async function run(actions: Actions) {
   // 3. Apply (one undo step) or explain.
   switch (message.type) {
     case 'result': {
+      const confidence = `${Math.round(message.score * 100)}% confidence`;
       const apply =
         message.confident ||
-        confirm('Found a possible match, but it’s uncertain. Apply it anyway? (You can undo.)');
+        confirm(`Found a possible match, but it’s uncertain (${confidence}). Apply it anyway? (You can undo.)`);
       if (!apply) return;
-      store.setPlacement(message.placement, 'auto-align');
-      actions.fitToOverlay();
+      await animateTo(message.placement, actions);
       toast(
         message.confident
-          ? `Aligned to satellite imagery (±${Math.max(1, Math.round(message.medianErrorM))} m typical). Check it; ⌘Z undoes.`
-          : 'Applied an uncertain match. Check it carefully; ⌘Z undoes.',
-        6000,
+          ? `Aligned · ${confidence} · ±${Math.max(1, Math.round(message.medianErrorM))} m typical (${message.inliers} matching spots). Check it; ⌘Z undoes.`
+          : `Applied an uncertain match (${confidence}). Check it carefully; ⌘Z undoes.`,
+        7000,
       );
       break;
     }
@@ -145,6 +145,44 @@ async function run(actions: Actions) {
       toast(`Auto-align failed: ${message.message}`, 6000);
       break;
   }
+}
+
+const ANIMATION_MS = 1100;
+
+/** Glide the overlay to its aligned placement (one undo step), framing it meanwhile. */
+function animateTo(target: Placement, actions: Actions): Promise<void> {
+  const start = store.doc?.placement;
+  if (!start) return Promise.resolve();
+  store.setPlacement(start, 'auto-align'); // records the undo step; frames below skip it
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    store.setPlacement(target, null);
+    actions.fitToOverlay(target, 0);
+    return Promise.resolve();
+  }
+  actions.fitToOverlay(target, ANIMATION_MS);
+  const turn = ((((target.rotation - start.rotation) % 360) + 540) % 360) - 180; // the short way round
+  const t0 = performance.now();
+  return new Promise((resolve) => {
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - t0) / ANIMATION_MS);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; // ease in-out
+      store.setPlacement(
+        t === 1
+          ? target
+          : {
+              lng: start.lng + (target.lng - start.lng) * e,
+              lat: start.lat + (target.lat - start.lat) * e,
+              widthM: start.widthM * (target.widthM / start.widthM) ** e,
+              heightM: start.heightM * (target.heightM / start.heightM) ** e,
+              rotation: start.rotation + turn * e,
+            },
+        null,
+      );
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
 }
 
 /** The map image, scaled for analysis, as a transferable bitmap. */

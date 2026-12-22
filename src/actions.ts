@@ -47,13 +47,14 @@ export function createActions(map: MLMap) {
       store.updatePlacement({ lng, lat, widthM: widthM * k, heightM: heightM * k });
     },
 
-    fitToOverlay() {
-      const doc = store.doc;
-      if (!doc) return;
-      const corners = lngLatCorners(doc.placement);
+    /** Frame the overlay (or the given placement) in the view. */
+    fitToOverlay(placement?: Placement, duration = 600) {
+      const p = placement ?? store.doc?.placement;
+      if (!p) return;
+      const corners = lngLatCorners(p);
       const bounds = new maplibregl.LngLatBounds(corners[0], corners[0]);
       corners.forEach((c) => bounds.extend(c));
-      map.fitBounds(bounds, { padding: viewPadding(), maxZoom: 19, duration: 600 });
+      map.fitBounds(bounds, { padding: viewPadding(), maxZoom: 19, duration });
     },
   };
 }

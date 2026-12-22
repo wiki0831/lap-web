@@ -50,6 +50,8 @@ export interface AlignQuality {
   /** Share of the map's width/height covered by inlier patches (0–1). */
   spread: number;
   confident: boolean;
+  /** 0–1: grows with agreeing patches, their share of all matches and their spread. */
+  score: number;
 }
 
 export interface AlignResult {
@@ -206,7 +208,7 @@ export async function align(input: AlignInput): Promise<AlignResult | undefined>
 
   // ---- final pass at ~4 m/px over the footprint ----
   const [lo, hi] = footprint(best.T, map.w, map.h, 300 / groundPerW15);
-  const finePx = ((hi[0] - lo[0]) * 2 ** (FINE_ZOOM - 15) * (hi[1] - lo[1])) * 2 ** (FINE_ZOOM - 15);
+  const finePx = (hi[0] - lo[0]) * 2 ** (FINE_ZOOM - 15) * (hi[1] - lo[1]) * 2 ** (FINE_ZOOM - 15);
   if (finePx < 3500 * 3500) {
     onProgress?.('Loading detail imagery…', 0.75);
     lap('before fine imagery');
@@ -240,6 +242,7 @@ export async function align(input: AlignInput): Promise<AlignResult | undefined>
       medianErrorM: q.medianErrorPx * result.mpp,
       spread: q.spread,
       confident: isConfident(q),
+      score: confidenceScore(q),
     },
   };
 }
@@ -1057,6 +1060,13 @@ function halved(g: Gray) {
   let h = halfCache.get(g);
   if (!h) halfCache.set(g, (h = halve(g)));
   return h;
+}
+
+function confidenceScore(f: Fit) {
+  const count = 1 - Math.exp(-f.inliers / 25);
+  const agreement = Math.min(1, f.inliers / f.matches / 0.4);
+  const coverage = Math.min(1, f.spread / 0.6);
+  return count * agreement * coverage;
 }
 
 function isConfident(f: Fit) {

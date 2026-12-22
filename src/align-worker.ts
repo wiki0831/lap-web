@@ -33,7 +33,7 @@ export interface AlignRequest {
 export type AlignMessage =
   | { type: 'progress'; stage: string; fraction: number }
   | { type: 'log'; message: string }
-  | { type: 'result'; placement: Placement; confident: boolean; medianErrorM: number; inliers: number }
+  | { type: 'result'; placement: Placement; confident: boolean; score: number; medianErrorM: number; inliers: number }
   | { type: 'none' }
   | { type: 'error'; message: string };
 
@@ -93,6 +93,7 @@ async function run({ bitmap, placement, gps, radiusM }: AlignRequest): Promise<A
     type: 'result',
     placement: { lng, lat, widthM: w * sx * g, heightM: h * sy * g, rotation: normalizeDeg((theta * 180) / Math.PI) },
     confident: result.quality.confident,
+    score: result.quality.score,
     medianErrorM: result.quality.medianErrorM,
     inliers: result.quality.inliers,
   };

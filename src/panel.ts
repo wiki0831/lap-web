@@ -93,7 +93,7 @@ export function bindPanel(actions: Actions) {
   }
 
   $('bring').addEventListener('click', actions.bringToCenter);
-  $('fit').addEventListener('click', actions.fitToOverlay);
+  $('fit').addEventListener('click', () => actions.fitToOverlay());
   $('lock').addEventListener('click', () => store.setLocked(!store.locked));
   $('undo').addEventListener('click', () => store.undo());
   $('redo').addEventListener('click', () => store.redo());
