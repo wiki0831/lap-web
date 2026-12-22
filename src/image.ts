@@ -1,4 +1,4 @@
-// Loading trail-map sources: images (JPEG/PNG/WebP/HEIC where supported) and PDFs.
+// Loading trail-map sources: images (JPEG/PNG/WebP, HEIC natively or via WASM) and PDFs.
 
 import type { MapImage } from './state';
 
@@ -17,19 +17,34 @@ export function baseName(fileName: string) {
   return fileName.replace(/\.[^.]+$/, '') || 'trail-map';
 }
 
-export async function loadFile(file: File): Promise<LoadedImage> {
+export async function loadFile(
+  file: File,
+  onStatus?: (message: string) => void,
+): Promise<LoadedImage> {
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (isPdf) return loadPdf(file);
 
-  const bitmap = await decode(file);
+  let blob: Blob = file;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await decode(file);
+  } catch (err) {
+    // Only Safari decodes HEIC natively; elsewhere convert it to JPEG once and
+    // keep that, so the overlay, export and restore all work in this browser.
+    if (!(await isHeif(file))) throw err;
+    onStatus?.('Converting HEIC…');
+    blob = await heicToJpeg(file);
+    bitmap = await decode(blob);
+  }
   const loaded: LoadedImage = {
-    blob: file,
+    blob,
     name: baseName(file.name),
     width: bitmap.width,
     height: bitmap.height,
   };
   bitmap.close();
   try {
+    // Read from the original file: a converted HEIC has no EXIF.
     const { gps } = await import('exifr');
     const pos = await gps(file);
     if (pos && Number.isFinite(pos.latitude) && Number.isFinite(pos.longitude)) {
@@ -39,6 +54,21 @@ export async function loadFile(file: File): Promise<LoadedImage> {
     // No EXIF — fine.
   }
   return loaded;
+}
+
+const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);
+
+/** Sniff the ISO-BMFF `ftyp` box rather than trusting the name or MIME type. */
+async function isHeif(blob: Blob): Promise<boolean> {
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const text = String.fromCharCode(...head);
+  return text.slice(4, 8) === 'ftyp' && HEIF_BRANDS.has(text.slice(8, 12));
+}
+
+/** HEIC → JPEG via libheif (WASM). Loaded only when a HEIC actually needs it. */
+async function heicToJpeg(blob: Blob): Promise<Blob> {
+  const { heicTo } = await import('heic-to');
+  return heicTo({ blob, type: 'image/jpeg', quality: 0.92 });
 }
 
 /** Decode a blob to a bitmap, honoring EXIF orientation, downscaling if huge. */

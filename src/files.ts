@@ -23,7 +23,7 @@ export function bindFiles(map: MLMap) {
   const open = async (file: File) => {
     setBusy(/\.pdf$/i.test(file.name) ? 'Rendering PDF…' : 'Loading image…');
     try {
-      const image = await loadFile(file);
+      const image = await loadFile(file, setBusy);
       if (image.gps) {
         map.jumpTo({ center: image.gps, zoom: Math.max(map.getZoom(), GPS_ZOOM) });
         toast('Placed at the photo’s GPS location.');
