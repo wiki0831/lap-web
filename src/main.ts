@@ -4,6 +4,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 
 import { createActions } from './actions';
+import { bindAutoAlign } from './auto-align';
 import { BASEMAPS, DEFAULT_BASEMAP, isBasemapId } from './basemaps';
 import { OverlayEditor } from './editor';
 import { bindExportPanel } from './export-panel';
@@ -36,6 +37,7 @@ store.subscribe((change) => {
 const actions = createActions(map);
 bindOverlayLayer(map);
 bindPanel(actions);
+bindAutoAlign(actions);
 bindExportPanel();
 bindKeyboard(map, actions);
 bindFiles(map);

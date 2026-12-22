@@ -36,7 +36,11 @@ export function bindPanel(actions: Actions) {
     setValue('lat', round(p.lat, 6));
     setValue('lng', round(p.lng, 6));
     $<HTMLButtonElement>('undo').disabled = !store.canUndo;
-    $('lock').setAttribute('aria-pressed', String(store.locked));
+    $<HTMLButtonElement>('redo').disabled = !store.canRedo;
+    // Pressed = the on-map handles are off; the panel controls still work.
+    const lock = $('lock');
+    lock.setAttribute('aria-pressed', String(store.locked));
+    lock.title = store.locked ? 'Enable drag & move on the map (L)' : 'Disable drag & move on the map (L)';
   };
 
   store.subscribe((change) => {
@@ -92,6 +96,7 @@ export function bindPanel(actions: Actions) {
   $('fit').addEventListener('click', actions.fitToOverlay);
   $('lock').addEventListener('click', () => store.setLocked(!store.locked));
   $('undo').addEventListener('click', () => store.undo());
+  $('redo').addEventListener('click', () => store.redo());
   $('panel-toggle').addEventListener('click', () => panel.classList.toggle('collapsed'));
 
   /** Number fields apply on Enter or blur; invalid input reverts. */

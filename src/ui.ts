@@ -16,10 +16,13 @@ export function toast(message: string, ms = 3200) {
   toastTimer = setTimeout(() => (el.hidden = true), ms);
 }
 
-/** Full-screen spinner; pass null to hide. */
-export function setBusy(text: string | null) {
+/** Full-screen spinner; pass null to hide. With onCancel, shows a Cancel button. */
+export function setBusy(text: string | null, onCancel?: () => void) {
   $('busy').hidden = text === null;
   if (text) $('busy-text').textContent = text;
+  const cancel = $('busy-cancel');
+  cancel.hidden = !onCancel || text === null;
+  cancel.onclick = onCancel ?? null;
 }
 
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {

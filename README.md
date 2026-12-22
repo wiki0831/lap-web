@@ -1,25 +1,43 @@
 # Georeferencer
 
 Line up a trail map (photo, scan or PDF) on a real map and export a GeoTIFF
-for Avenza Maps, QGIS, Gaia, or any GIS app. Runs entirely in the browser — no
+for QGIS or any GIS app, or open an existing GeoTIFF to view it on the map. Runs entirely in the browser — no
 server, no account, nothing uploaded — and works offline once installed.
 
 ## Using it
 
-1. Search for the area (or paste `lat, lon`), or tap the location button.
-2. Open the map image or PDF (or drop / paste it). Photos with GPS EXIF are
-   placed at their location automatically.
-3. Align it:
+1. Search for the area (or paste `lat, lon`), or tap the location button. Not needed
+   for photos with GPS EXIF or GeoTIFFs, which open where they belong.
+2. Open the map image, PDF or GeoTIFF (or drop / paste it). Photos with GPS EXIF are
+   placed where they were taken.
+3. **Auto-align** (for maps drawn over satellite imagery): crop to just the map, and it
+   is matched to Esri World Imagery around the photo's GPS position, or around where the
+   overlay sits if there is no GPS. The fit (position, rotation, and separate width and
+   height scale) is one undo step. It assumes the map is roughly north-up.
+4. Align or fine-tune by hand:
    - drag the image to move; on touch, pinch to scale and twist to rotate
    - corner handles scale (hold Shift, or untick **Lock ratio**, to stretch freely)
    - side handles stretch one axis
    - the round handle rotates (Shift snaps to 15°)
    - fine controls: opacity, rotation, size in meters, center lat/lon, nudge pad
-   - keys: arrows nudge · `[` `]` rotate · `-` `=` scale · Shift ×10 · `F` zoom to map · `L` lock · ⌘/Ctrl-Z undo
-4. Pick a resolution, **Export GeoTIFF**, then **Download** — or on iPhone, **Share / Open in…** → Avenza Maps.
+   - keys: arrows nudge · `[` `]` rotate · `-` `=` scale · Shift ×10 · `F` zoom to map ·
+     `L` turn on-map drag & move off/on (the panel controls still work) ·
+     ⌘/Ctrl-Z undo · ⇧⌘Z / Ctrl-Y redo
+5. Pick a resolution and **Download GeoTIFF**: it renders and saves in one step. **Download again**
+   and, on phones, **Share / Open in…** (to hand it to a map app) stay available until the next edit.
    **GDAL command** shows the equivalent `gdal_translate` + `gdalwarp` to run on the original file.
 
 Work is saved on the device automatically and restored on the next visit.
+
+## Viewing GeoTIFFs
+
+Open a `.tif` and it is placed from its own georeferencing, fully opaque, with on-map
+drag & move off (press `L` to edit it like any other map). Supported coordinate systems:
+Web Mercator (EPSG:3857), lat/lon (WGS 84, NAD83, ETRS89) and UTM zones on those datums;
+for anything else the app shows the `gdalwarp` command to reproject. Any TIFF compression
+GDAL commonly writes works (JPEG, LZW, Deflate, PackBits, uncompressed), as do GDAL
+internal masks, alpha bands, nodata and overviews. Large rasters are opened at up to
+40 MP (16 MP on iPhone). Decoding is by [geotiff.js](https://geotiffjs.github.io/).
 
 ## The GeoTIFF
 
@@ -75,7 +93,10 @@ testing deploy it.
 | [src/panel.ts](src/panel.ts), [src/export-panel.ts](src/export-panel.ts) | Fine controls and export UI |
 | [src/export.ts](src/export.ts), [src/geotiff.ts](src/geotiff.ts), [src/tiff.ts](src/tiff.ts) | Rendering, GeoTIFF encoding, TIFF layout |
 | [src/gdal-command.ts](src/gdal-command.ts) | The equivalent GDAL CLI command |
-| [src/image.ts](src/image.ts) | Loading images / PDFs, EXIF GPS |
+| [src/image.ts](src/image.ts) | Loading images / PDFs / TIFFs, EXIF GPS |
+| [src/geotiff-read.ts](src/geotiff-read.ts) | Reading GeoTIFFs: pixels, masks, CRS → placement |
+| [src/auto-align.ts](src/auto-align.ts), [src/crop.ts](src/crop.ts) | Auto-align flow and the crop dialog |
+| [src/align.ts](src/align.ts), [src/align-worker.ts](src/align-worker.ts), [src/fft.ts](src/fft.ts) | Matching the map to satellite imagery (worker): FFT scale/position search, then patch refinement |
 | [src/storage.ts](src/storage.ts) | IndexedDB autosave |
 | [src/search.ts](src/search.ts), [src/keyboard.ts](src/keyboard.ts), [src/files.ts](src/files.ts), [src/actions.ts](src/actions.ts) | Search & location, shortcuts, file open, view-relative edits |
 

@@ -1,6 +1,6 @@
 // In-browser GeoTIFF encoder.
 // Tiled 512×512, north-up, georeferenced in EPSG:3857 via ModelPixelScale +
-// ModelTiepoint, so GDAL, QGIS and Avenza read it without rotation support.
+// ModelTiepoint, so GDAL, QGIS and mobile map apps read it without rotation support.
 //
 // Tiles are YCbCr JPEG (like GDAL COMPRESS=JPEG). JPEG has no alpha, so the
 // area outside the map is a GDAL-style internal 1-bit mask in a second IFD —

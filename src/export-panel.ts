@@ -1,5 +1,5 @@
-// The "Export GeoTIFF" section: resolution, progress, download/share, and the
-// equivalent GDAL command.
+// The GeoTIFF section: resolution, "Download GeoTIFF" (renders, then saves at
+// once), download-again / share, and the equivalent GDAL command.
 
 import { exportGeoTiff, previewExport } from './export';
 import { gdalCommand } from './gdal-command';
@@ -67,9 +67,12 @@ export function bindExportPanel() {
         scale: Number(resolution.value),
         onProgress: (f) => (progressFill.style.width = `${Math.round(f * 100)}%`),
       });
+      download(exported);
+      // Kept for a second copy (or if the browser blocked the save), and for the
+      // share sheet, which needs a fresh tap.
       result.hidden = false;
       shareButton.hidden = !navigator.canShare?.({ files: [exported] });
-      toast(`GeoTIFF ready · ${(exported.size / 1e6).toFixed(1)} MB`);
+      toast(`Downloaded ${exported.name} · ${(exported.size / 1e6).toFixed(1)} MB`);
     } catch (err) {
       console.error(err);
       toast(`Export failed: ${(err as Error).message}`, 6000);
@@ -81,7 +84,7 @@ export function bindExportPanel() {
 
   $('download').addEventListener('click', () => exported && download(exported));
 
-  // On iPhone, the share sheet can hand the file straight to Avenza Maps.
+  // On phones, the share sheet can hand the file straight to a map app.
   shareButton.addEventListener('click', async () => {
     if (!exported) return;
     try {

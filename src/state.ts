@@ -8,6 +8,8 @@ export interface MapImage {
   name: string;
   width: number;
   height: number;
+  /** Where the photo was taken (EXIF GPS), kept for auto-align. */
+  gps?: { lat: number; lng: number };
 }
 
 export interface Doc extends MapImage {
@@ -30,6 +32,7 @@ class Store {
   keepAspect = true;
 
   private undoStack: Placement[] = [];
+  private redoStack: Placement[] = [];
   private lastEdit = 0;
   private lastGroup?: string;
   private listeners = new Set<Listener>();
@@ -42,17 +45,31 @@ class Store {
     return this.undoStack.length > 0;
   }
 
+  get canRedo() {
+    return this.redoStack.length > 0;
+  }
+
   open(doc: Doc) {
     this.doc = doc;
-    this.undoStack = [];
-    this.lastGroup = undefined;
+    this.clearHistory();
     this.locked = false;
+    this.emit('open');
+  }
+
+  /**
+   * Swap in a new image (e.g. a crop of the current one) with its placement.
+   * History is cleared: earlier placements described the old image.
+   */
+  replaceImage(image: MapImage, placement: Placement) {
+    if (!this.doc) return;
+    this.doc = { ...this.doc, ...image, placement: sanitize(placement) };
+    this.clearHistory();
     this.emit('open');
   }
 
   close() {
     this.doc = undefined;
-    this.undoStack = [];
+    this.clearHistory();
     this.emit('close');
   }
 
@@ -63,7 +80,10 @@ class Store {
    */
   setPlacement(placement: Placement, undoGroup: string | null = 'edit') {
     if (!this.doc) return;
-    if (undoGroup !== null) this.recordUndo(undoGroup);
+    if (undoGroup !== null) {
+      this.recordUndo(undoGroup);
+      this.redoStack = []; // a new edit forks history
+    }
     this.doc.placement = sanitize(placement);
     this.emit('placement');
   }
@@ -73,9 +93,25 @@ class Store {
   }
 
   undo() {
-    const previous = this.undoStack.pop();
+    this.step(this.undoStack, this.redoStack);
+  }
+
+  redo() {
+    this.step(this.redoStack, this.undoStack);
+  }
+
+  private step(from: Placement[], to: Placement[]) {
+    const target = from.pop();
     this.lastGroup = undefined;
-    if (previous) this.setPlacement(previous, null);
+    if (!target || !this.doc) return;
+    to.push(this.doc.placement);
+    this.setPlacement(target, null);
+  }
+
+  private clearHistory() {
+    this.undoStack = [];
+    this.redoStack = [];
+    this.lastGroup = undefined;
   }
 
   setOpacity(opacity: number) {

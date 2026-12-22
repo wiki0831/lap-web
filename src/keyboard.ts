@@ -1,4 +1,4 @@
-// Desktop keyboard shortcuts. Arrows nudge the overlay (or pan when locked).
+// Desktop keyboard shortcuts. Arrows nudge the overlay (or pan when drag & move is off).
 
 import type { Map as MLMap } from 'maplibre-gl';
 import type { Actions } from './actions';
@@ -17,7 +17,15 @@ export function bindKeyboard(map: MLMap, actions: Actions) {
   window.addEventListener('keydown', (e) => {
     if (isTyping(e.target)) return;
 
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.toLowerCase();
+    // Redo: ⇧⌘Z (Mac) or Ctrl+Y (Windows/Linux); undo: ⌘Z / Ctrl+Z.
+    if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      store.redo();
+      return;
+    }
+    if (mod && key === 'z') {
       e.preventDefault();
       store.undo();
       return;

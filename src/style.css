@@ -101,6 +101,9 @@ button, input, select { font: inherit; color: inherit; }
 .icon-btn.small { width: 34px; height: 34px; box-shadow: none; background: var(--soft); border-radius: 9px; }
 .icon-btn.small svg { width: 18px; height: 18px; }
 .icon-btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+/* Drag & move toggle: the slash shows only while on-map editing is off. */
+#lock .slash { display: none; }
+#lock[aria-pressed='true'] .slash { display: inline; }
 .icon-btn:disabled { opacity: 0.4; cursor: default; }
 
 .basemap {
@@ -145,6 +148,23 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .primary:disabled { opacity: 0.5; cursor: default; }
+.secondary {
+  width: 100%;
+  height: 38px;
+  margin: 2px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.secondary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.secondary:active { background: var(--soft); }
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
 
@@ -392,6 +412,95 @@ button, input, select { font: inherit; color: inherit; }
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+#busy-cancel {
+  margin-top: 4px;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* ---------- crop dialog ---------- */
+.crop {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  background: #101512;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+.crop-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg);
+}
+.crop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crop-actions { display: flex; gap: 8px; align-items: center; flex: none; }
+.crop-actions button:not(.link) {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.crop-actions button.primary { width: auto; background: var(--accent); color: var(--accent-ink); }
+.crop-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+/* Fit the whole image in the stage, with room for the handles. */
+.crop-stage img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 48px);
+  max-height: calc(100% - 48px);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.crop-box {
+  position: absolute;
+  border: 2px solid var(--handle);
+  /* Dim everything outside the box. */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  cursor: move;
+  touch-action: none;
+}
+.crop-box span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--handle);
+}
+.crop-box [data-h='nw'] { left: 0; top: 0; cursor: nwse-resize; }
+.crop-box [data-h='n'] { left: 50%; top: 0; cursor: ns-resize; }
+.crop-box [data-h='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
+.crop-box [data-h='e'] { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-box [data-h='se'] { left: 100%; top: 100%; cursor: nwse-resize; }
+.crop-box [data-h='s'] { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-box [data-h='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
+.crop-box [data-h='w'] { left: 0; top: 50%; cursor: ew-resize; }
+@media (max-width: 640px) {
+  .crop-bar { flex-direction: column; align-items: stretch; }
+  .crop-actions { justify-content: flex-end; }
+}
 
 .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { margin-bottom: var(--safe-bottom); }
 .user-dot {

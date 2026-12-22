@@ -7,6 +7,9 @@ export type BasemapId = 'topo' | 'streets' | 'satellite';
 
 export const DEFAULT_BASEMAP: BasemapId = 'satellite';
 
+/** Esri World Imagery tiles; also what auto-align matches maps against. */
+export const IMAGERY_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
 export const BASEMAPS: Record<BasemapId, string | StyleSpecification> = {
   topo: rasterStyle(
     ['a', 'b', 'c'].map((s) => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
@@ -16,7 +19,7 @@ export const BASEMAPS: Record<BasemapId, string | StyleSpecification> = {
   ),
   streets: 'https://tiles.openfreemap.org/styles/liberty',
   satellite: rasterStyle(
-    ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    [IMAGERY_TILES],
     'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     19,
   ),

@@ -23,6 +23,8 @@ export default defineConfig({
   // Listen on all interfaces so phones on the same network can open it.
   server: { host: true },
   preview: { host: true },
+  // Auto-align runs in a module worker (src/align-worker.ts).
+  worker: { format: 'es' },
   build: {
     // MapLibre alone is ~1 MB; give it its own long-cached chunk.
     chunkSizeWarningLimit: 1100,

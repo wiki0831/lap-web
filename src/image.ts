@@ -1,10 +1,15 @@
-// Loading trail-map sources: images (JPEG/PNG/WebP, HEIC natively or via WASM) and PDFs.
+// Loading trail-map sources: images (JPEG/PNG/WebP, HEIC natively or via WASM),
+// PDFs, and GeoTIFFs (which arrive already placed).
 
+import type { Placement } from './geo';
 import type { MapImage } from './state';
 
+/** A loaded map; `gps` is set when the photo has an EXIF position. */
 export interface LoadedImage extends MapImage {
-  /** GPS position from EXIF, if the photo has one. */
-  gps?: { lat: number; lng: number };
+  /** Where a GeoTIFF says it goes. */
+  placement?: Placement;
+  /** Its coordinate system, e.g. "EPSG:32614". */
+  crs?: string;
 }
 
 /** Largest bitmap we try to decode; iOS Safari tends to fail above this. */
@@ -12,6 +17,7 @@ const MAX_DECODE_PIXELS = 120_000_000;
 const IOS_SAFE_PIXELS = 16_000_000;
 /** Map display copy (GPU texture) long-edge limit. */
 const DISPLAY_LONG_EDGE = 4096;
+const DESKTOP_RASTER_PIXELS = 40_000_000;
 
 export function baseName(fileName: string) {
   return fileName.replace(/\.[^.]+$/, '') || 'trail-map';
@@ -23,6 +29,11 @@ export async function loadFile(
 ): Promise<LoadedImage> {
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (isPdf) return loadPdf(file);
+  // Before the browser decoder: Safari would show a TIFF but drop its georeferencing.
+  if (await isTiff(file)) {
+    onStatus?.('Reading GeoTIFF…');
+    return loadTiff(file);
+  }
 
   let blob: Blob = file;
   let bitmap: ImageBitmap;
@@ -54,6 +65,41 @@ export async function loadFile(
     // No EXIF — fine.
   }
   return loaded;
+}
+
+/** "II*\0" / "MM\0*" (classic) or "II+\0" / "MM\0+" (BigTIFF). */
+async function isTiff(blob: Blob): Promise<boolean> {
+  const b = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  const le = b[0] === 0x49 && b[1] === 0x49 && (b[2] === 42 || b[2] === 43) && b[3] === 0;
+  const be = b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && (b[3] === 42 || b[3] === 43);
+  return le || be;
+}
+
+async function loadTiff(file: File): Promise<LoadedImage> {
+  const { readGeoTiff, UnsupportedCrsError } = await import('./geotiff-read');
+  let raster;
+  try {
+    raster = await readGeoTiff(file, isIOS() ? IOS_SAFE_PIXELS : DESKTOP_RASTER_PIXELS);
+  } catch (err) {
+    if (err instanceof UnsupportedCrsError) {
+      throw new Error(
+        `its coordinate system (${err.message}) isn’t supported. Reproject it first, e.g. gdalwarp -t_srs EPSG:3857 in.tif out.tif`,
+      );
+    }
+    throw err;
+  }
+  const { rgba, width, height } = raster;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d')!.putImageData(new ImageData(rgba as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
+  // Keep transparency (outside the map) losslessly; otherwise JPEG keeps storage small.
+  const type = raster.hasAlpha ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not convert the GeoTIFF'))), type, 0.92),
+  );
+  canvas.width = canvas.height = 0;
+  return { blob, name: baseName(file.name), width, height, placement: raster.placement, crs: raster.crs };
 }
 
 const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);
@@ -119,9 +165,7 @@ async function loadPdf(file: File): Promise<LoadedImage> {
   const base = page.getViewport({ scale: 1 });
 
   // Render sharp enough to read trail labels, within canvas limits.
-  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const maxPixels = isIOS ? IOS_SAFE_PIXELS : 64_000_000;
+  const maxPixels = isIOS() ? IOS_SAFE_PIXELS : 64_000_000;
   let scale = 8000 / Math.max(base.width, base.height);
   scale = Math.min(scale, Math.sqrt(maxPixels / (base.width * base.height)));
   const viewport = page.getViewport({ scale });
@@ -145,4 +189,8 @@ async function loadPdf(file: File): Promise<LoadedImage> {
   canvas.width = canvas.height = 0;
   await doc.destroy();
   return result;
+}
+
+function isIOS() {
+  return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
