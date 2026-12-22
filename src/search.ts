@@ -79,6 +79,9 @@ export function bindLocate(map: MLMap) {
   let marker: maplibregl.Marker | undefined;
 
   $('locate').addEventListener('click', () => {
+    // Browsers only give location to https:// pages (and localhost).
+    if (!window.isSecureContext)
+      return toast('Location needs a secure (https://) page. Open the app over https, or search for the place instead.', 6000);
     if (!navigator.geolocation) return toast('Location isn’t available in this browser.');
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
@@ -87,7 +90,13 @@ export function bindLocate(map: MLMap) {
         marker.setLngLat(at).addTo(map);
         map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 15) });
       },
-      (err) => toast(`Couldn’t get your location: ${err.message}`),
+      (err) =>
+        toast(
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission is off for this site. Allow it in the browser’s settings, or search instead.'
+            : `Couldn’t get your location: ${err.message}`,
+          6000,
+        ),
       { enableHighAccuracy: true, timeout: 15_000 },
     );
   });

@@ -98,6 +98,23 @@ export function offsetMeters(p: Placement, east: number, north: number): Placeme
   return { ...p, lng, lat };
 }
 
+/**
+ * Placement of part of an image (x, y, w, h as fractions of it), so that part stays
+ * exactly where it was: same rotation, ground scale and position.
+ */
+export function cropPlacement(p: Placement, r: { x: number; y: number; w: number; h: number }): Placement {
+  // Offset of the crop's center from the image center, meters along the image's axes (y down).
+  const dx = (r.x + r.w / 2 - 0.5) * p.widthM;
+  const dy = (r.y + r.h / 2 - 0.5) * p.heightM;
+  const a = (p.rotation * Math.PI) / 180;
+  const east = dx * Math.cos(a) - dy * Math.sin(a);
+  const south = dx * Math.sin(a) + dy * Math.cos(a);
+  const q = offsetMeters(p, east, -south);
+  // Sizes are ground meters at the center; keep the same extent on the map at the new center.
+  const k = mercatorScale(p.lat) / mercatorScale(q.lat);
+  return { ...q, widthM: r.w * p.widthM * k, heightM: r.h * p.heightM * k, rotation: p.rotation };
+}
+
 export interface ExportPlan {
   width: number;
   height: number;

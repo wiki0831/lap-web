@@ -17,6 +17,8 @@ const MAX_DECODE_PIXELS = 120_000_000;
 const IOS_SAFE_PIXELS = 16_000_000;
 /** Map display copy (GPU texture) long-edge limit. */
 const DISPLAY_LONG_EDGE = 4096;
+/** Enough detail to crop by. */
+const PREVIEW_LONG_EDGE = 2048;
 const DESKTOP_RASTER_PIXELS = 40_000_000;
 
 export function baseName(fileName: string) {
@@ -131,10 +133,13 @@ export async function decode(blob: Blob): Promise<ImageBitmap> {
   return resized;
 }
 
-/** A smaller copy for drawing on the map (GPU texture limits). */
-export async function displayUrl(bitmap: ImageBitmap): Promise<string> {
+/**
+ * A smaller copy for drawing on the map (GPU texture limits). PNG keeps
+ * transparency; `preview` makes a quicker, smaller JPEG (Safari encodes PNG slowly).
+ */
+export async function displayUrl(bitmap: ImageBitmap, preview = false): Promise<string> {
   const long = Math.max(bitmap.width, bitmap.height);
-  const s = Math.min(1, DISPLAY_LONG_EDGE / long);
+  const s = Math.min(1, (preview ? PREVIEW_LONG_EDGE : DISPLAY_LONG_EDGE) / long);
   const w = Math.max(1, Math.round(bitmap.width * s));
   const h = Math.max(1, Math.round(bitmap.height * s));
   const canvas = document.createElement('canvas');
@@ -144,7 +149,11 @@ export async function displayUrl(bitmap: ImageBitmap): Promise<string> {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, w, h);
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode preview'))), 'image/png'),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Could not encode preview'))),
+      preview ? 'image/jpeg' : 'image/png',
+      0.85,
+    ),
   );
   return URL.createObjectURL(blob);
 }

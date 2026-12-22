@@ -1,13 +1,14 @@
 // "Auto-align": crop the image to the map, then match it against satellite
 // imagery in a worker (align.ts) and apply the fit as one undoable edit.
-// Works for maps drawn over aerial imagery, roughly north-up.
+// Works for maps drawn over aerial imagery, within ±30° of north-up (or of the
+// overlay's current rotation, if it was turned by hand first).
 
 import type { Actions } from './actions';
 import type { AlignMessage, AlignRequest } from './align-worker';
 import { openCrop, type CropRect } from './crop';
-import { offsetMeters, type Placement } from './geo';
+import { cropPlacement } from './geo';
 import { decode, displayUrl } from './image';
-import { store, type Doc } from './state';
+import { store } from './state';
 import { $, setBusy, toast } from './ui';
 
 /** Long edge of the copy of the map the worker analyzes. */
@@ -32,8 +33,15 @@ async function run(actions: Actions) {
   }
 
   // 1. Crop to the map itself (titles and legends can't be matched).
+  let t = performance.now();
+  const lap = (what: string) => {
+    console.debug('[auto-align]', `${what}: ${Math.round(performance.now() - t)} ms`);
+    t = performance.now();
+  };
   const bitmap = await decode(doc.blob);
-  const preview = await displayUrl(bitmap);
+  lap('decode photo');
+  const preview = await displayUrl(bitmap, true);
+  lap('crop preview');
   const crop = await openCrop(
     preview,
     bitmap.width,
@@ -43,6 +51,7 @@ async function run(actions: Actions) {
       : 'No GPS in this image: searches within ~6 km of where the overlay is now.',
   );
   URL.revokeObjectURL(preview);
+  t = performance.now();
   if (!crop) {
     bitmap.close();
     return;
@@ -55,7 +64,14 @@ async function run(actions: Actions) {
       const scale = Math.min(1, Math.sqrt(MAX_CROP_PIXELS / (crop.w * crop.h)));
       store.replaceImage(
         { blob, name: doc.name, width: Math.round(crop.w * scale), height: Math.round(crop.h * scale), gps: doc.gps },
-        cropPlacement(doc, crop),
+        // Same spot, size and rotation on the map as that part had before. The crop is in
+        // the decoded bitmap's pixels, which can be fewer than doc.width × doc.height.
+        cropPlacement(doc.placement, {
+          x: crop.x / bitmap.width,
+          y: crop.y / bitmap.height,
+          w: crop.w / bitmap.width,
+          h: crop.h / bitmap.height,
+        }),
       );
     } catch (err) {
       bitmap.close();
@@ -65,10 +81,12 @@ async function run(actions: Actions) {
     }
   }
   bitmap.close();
+  lap('crop');
 
   // 2. Match against satellite imagery in a worker.
   const current = store.doc!;
   const work = await workingCopy(current.blob);
+  lap('working copy');
   const worker = new Worker(new URL('./align-worker.ts', import.meta.url), { type: 'module' });
   const cancel = () => {
     worker.terminate();
@@ -79,20 +97,23 @@ async function run(actions: Actions) {
 
   const message = await new Promise<AlignMessage>((resolve) => {
     worker.onmessage = (e: MessageEvent<AlignMessage>) => {
-      if (e.data.type === 'progress') {
+      if (e.data.type === 'log') console.debug('[auto-align]', e.data.message);
+      else if (e.data.type === 'progress') {
         setBusy(`${e.data.stage} ${Math.round(e.data.fraction * 100)}%`, cancel);
       } else resolve(e.data);
     };
     worker.onerror = (e) => resolve({ type: 'error', message: e.message || 'worker failed' });
     const request: AlignRequest = {
       bitmap: work,
-      center: current.gps ?? { lat: current.placement.lat, lng: current.placement.lng },
+      // The user's placement is the baseline: refined first, then searched around.
+      placement: current.placement,
       gps: current.gps,
       radiusM: SEARCH_RADIUS_M,
     };
     worker.postMessage(request, [work]);
   });
   worker.terminate();
+  lap('worker');
   setBusy(null);
 
   // 3. Apply (one undo step) or explain.
@@ -115,7 +136,7 @@ async function run(actions: Actions) {
     case 'none':
       toast(
         current.gps
-          ? 'No match found. Auto-align works for maps drawn over satellite imagery, roughly north-up.'
+          ? 'No match found. Auto-align works for maps drawn over satellite imagery, within ±30° of north-up. Rotate it roughly upright first if needed.'
           : 'No match found. Place the image roughly over its area first, or use a photo with GPS.',
         6000,
       );
@@ -160,16 +181,3 @@ async function cropBlob(bitmap: ImageBitmap, r: CropRect, type: string): Promise
   return blob;
 }
 
-/** Placement of a cropped part of the image, so it stays where it was on the map. */
-export function cropPlacement(doc: Doc, r: CropRect): Placement {
-  const p = doc.placement;
-  const mx = p.widthM / doc.width;
-  const my = p.heightM / doc.height;
-  // Offset of the crop's center from the image center, meters along the image's axes (y down).
-  const dx = (r.x + r.w / 2 - doc.width / 2) * mx;
-  const dy = (r.y + r.h / 2 - doc.height / 2) * my;
-  const a = (p.rotation * Math.PI) / 180;
-  const east = dx * Math.cos(a) - dy * Math.sin(a);
-  const south = dx * Math.sin(a) + dy * Math.cos(a);
-  return { ...offsetMeters(p, east, -south), widthM: r.w * mx, heightM: r.h * my, rotation: p.rotation };
-}

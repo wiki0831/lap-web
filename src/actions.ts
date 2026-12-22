@@ -35,9 +35,16 @@ export function createActions(map: MLMap) {
       store.updatePlacement({ widthM: widthM * factor, heightM: heightM * factor }, 'scale');
     },
 
+    /** Move to the center of the view and resize to fit it, as when first opened. */
     bringToCenter() {
+      const doc = store.doc;
+      if (!doc) return;
       const { lng, lat } = map.getCenter();
-      store.updatePlacement({ lng, lat });
+      // Same size as a newly opened map, keeping its rotation and width:height ratio.
+      const fit = viewLongSideMeters(map);
+      const { widthM, heightM } = doc.placement;
+      const k = fit / Math.max(widthM, heightM);
+      store.updatePlacement({ lng, lat, widthM: widthM * k, heightM: heightM * k });
     },
 
     fitToOverlay() {
@@ -58,9 +65,7 @@ export function placementInView(
   center: LngLat = map.getCenter(),
   zoom = map.getZoom(),
 ): Placement {
-  const canvas = map.getCanvas();
-  const longPx = Math.min(canvas.clientWidth, canvas.clientHeight) * INITIAL_VIEW_FRACTION;
-  const longM = longPx * metersPerPixel(center.lat, zoom);
+  const longM = viewLongSideMeters(map, center.lat, zoom);
   const ratio = image.width / image.height;
   return {
     lng: center.lng,
@@ -69,6 +74,12 @@ export function placementInView(
     heightM: ratio >= 1 ? longM / ratio : longM,
     rotation: 0,
   };
+}
+
+/** Ground length of a newly placed map's long side: a share of the view's short side. */
+function viewLongSideMeters(map: MLMap, lat = map.getCenter().lat, zoom = map.getZoom()) {
+  const canvas = map.getCanvas();
+  return Math.min(canvas.clientWidth, canvas.clientHeight) * INITIAL_VIEW_FRACTION * metersPerPixel(lat, zoom);
 }
 
 /** Keep the overlay clear of the side panel (desktop) or bottom sheet (phone). */

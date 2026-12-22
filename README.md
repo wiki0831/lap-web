@@ -23,8 +23,8 @@ server, no account, nothing uploaded — and works offline once installed.
    - keys: arrows nudge · `[` `]` rotate · `-` `=` scale · Shift ×10 · `F` zoom to map ·
      `L` turn on-map drag & move off/on (the panel controls still work) ·
      ⌘/Ctrl-Z undo · ⇧⌘Z / Ctrl-Y redo
-5. Pick a resolution and **Download GeoTIFF**: it renders and saves in one step. **Download again**
-   and, on phones, **Share / Open in…** (to hand it to a map app) stay available until the next edit.
+5. Pick a resolution and **Download GeoTIFF**: it renders and saves in one step. On phones,
+   **Share / Open in…** (to hand it to a map app) stays available until the next edit.
    **GDAL command** shows the equivalent `gdal_translate` + `gdalwarp` to run on the original file.
 
 Work is saved on the device automatically and restored on the next visit.
