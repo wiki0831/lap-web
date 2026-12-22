@@ -154,7 +154,7 @@ button, input, select { font: inherit; color: inherit; }
   z-index: 6;
   right: 10px;
   top: calc(62px + var(--safe-top));
-  width: 340px;
+  width: 360px;
   max-height: calc(100% - 72px - var(--safe-top));
   display: flex;
   flex-direction: column;
@@ -168,7 +168,7 @@ button, input, select { font: inherit; color: inherit; }
   display: flex;
   gap: 6px;
   align-items: center;
-  padding: 12px 12px 8px;
+  padding: 12px 14px 6px;
 }
 .name {
   flex: 1;
@@ -179,69 +179,96 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 600;
   font-size: 16px;
   padding: 5px 6px;
+  margin-left: -7px; /* text lines up with the row labels; the box shows on hover */
 }
 .name:hover, .name:focus { border-color: var(--line); outline: none; }
 .panel-body { overflow: auto; padding: 0 14px 12px; -webkit-overflow-scrolling: touch; }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
+.panel {
+  /* Every control row shares these columns so sliders, values and steppers line up. */
+  --col-label: 68px;
+  --col-value: 84px;
+  --col-steps: 68px;
+  --gap: 8px;
+  --ctl: 32px;
 }
-.row > label:first-child { width: 62px; flex: none; font-size: 13.5px; color: var(--muted); }
-.row input[type='range'] { flex: 1; min-width: 0; accent-color: var(--accent); }
-.row output { width: 40px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
-.row.sub { min-height: 28px; justify-content: space-between; padding-left: 70px; font-size: 13px; white-space: nowrap; }
-.check { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.row {
+  display: grid;
+  grid-template-columns: var(--col-label) minmax(0, 1fr) var(--col-value) var(--col-steps);
+  align-items: center;
+  column-gap: var(--gap);
+  min-height: 42px;
+}
+.row > label:first-child { font-size: 13.5px; color: var(--muted); }
+.row input[type='range'] { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); }
+.row.sub {
+  display: flex;
+  min-height: 30px;
+  justify-content: space-between;
+  padding-left: calc(var(--col-label) + var(--gap));
+  padding-right: 2px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.check { display: flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.check input { margin: 0; accent-color: var(--accent); }
 
 .num {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
   font-size: 12.5px;
   color: var(--muted);
 }
+.num .unit { flex: none; width: 14px; }
 .num input {
-  width: 64px;
-  height: 30px;
-  padding: 0 6px;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: var(--ctl);
+  padding: 0 7px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--soft);
+  color: var(--ink);
   text-align: right;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
 }
+.num input:focus { outline: none; border-color: var(--accent); background: var(--bg); }
 .num input::-webkit-inner-spin-button, .num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.size { flex: 1; display: flex; align-items: center; gap: 4px; }
-.size .num input { width: 66px; }
-.times { color: var(--muted); }
 
-.steppers { display: inline-flex; gap: 4px; }
-.steppers button, .pad button, .export-result button {
-  min-width: 30px;
-  height: 30px;
+.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.steppers button, .pad button, .export-result button, .gdal button {
+  height: var(--ctl);
+  padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--soft);
   cursor: pointer;
   font-size: 16px;
   touch-action: manipulation;
 }
-.steppers button:active, .pad button:active { background: var(--line); }
+.steppers button:active, .pad button:active, .export-result button:active, .gdal button:active { background: var(--line); }
+@media (hover: hover) {
+  .steppers button:hover, .pad button:hover, .export-result button:hover, .gdal button:hover,
+  .icon-btn.small:not(:disabled):not([aria-pressed='true']):hover { background: var(--line); }
+  .link:hover { text-decoration: underline; }
+}
 
-.position { align-items: center; }
-.coords { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.coords .num input { width: 112px; }
+/* Center: coordinates take the slider + value columns, the nudge pad sits flush right. */
+.row.position { grid-template-columns: var(--col-label) minmax(0, 1fr) auto; padding: 4px 0; }
+.coords { display: flex; flex-direction: column; gap: 6px; }
+.coords .unit { width: 20px; }
 .pad {
   display: grid;
   grid-template-columns: repeat(3, 32px);
   grid-template-rows: repeat(3, 30px);
   gap: 3px;
 }
-.pad button { min-width: 0; padding: 0; }
+.pad button { height: auto; }
 .pad [data-nudge='0,1'] { grid-column: 2; grid-row: 1; }
 .pad [data-nudge='-1,0'] { grid-column: 1; grid-row: 2; }
 .pad #bring { grid-column: 2; grid-row: 2; font-size: 15px; }
@@ -250,11 +277,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .export { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
 .export summary { font-weight: 600; padding: 8px 0; cursor: pointer; }
+.export .row select { grid-column: 2 / -1; }
 .export select, .row select {
-  flex: 1;
-  height: 32px;
+  height: var(--ctl);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--soft);
   padding: 0 8px;
   font-size: 14px;
@@ -280,16 +307,7 @@ button, input, select { font: inherit; color: inherit; }
   user-select: all;
   -webkit-user-select: all;
 }
-.gdal button {
-  margin-top: 6px;
-  height: 30px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--soft);
-  cursor: pointer;
-  font-size: 13.5px;
-}
+.gdal button { margin-top: 6px; padding: 0 14px; font-size: 13.5px; }
 
 .panel-foot { display: flex; justify-content: space-between; margin-top: 14px; }
 .link { border: 0; background: none; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 13.5px; }

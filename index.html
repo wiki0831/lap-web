@@ -63,14 +63,18 @@
       <div class="panel-body">
         <div class="row">
           <label for="opacity">Opacity</label>
-          <input id="opacity" type="range" min="0" max="1" step="0.01" />
-          <output id="opacity-out"></output>
+          <input id="opacity" type="range" min="0" max="1" step="0.01" aria-label="Opacity" />
+          <span class="num"><input id="opacity-num" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="Opacity percent" /><span class="unit">%</span></span>
+          <span class="steppers">
+            <button type="button" data-opacity="-1" aria-label="More transparent">−</button>
+            <button type="button" data-opacity="1" aria-label="More opaque">+</button>
+          </span>
         </div>
 
         <div class="row">
           <label for="rotation">Rotate</label>
           <input id="rotation-range" type="range" min="0" max="360" step="0.1" aria-label="Rotation" />
-          <span class="num"><input id="rotation" type="number" step="0.1" inputmode="decimal" />°</span>
+          <span class="num"><input id="rotation" type="number" step="0.1" inputmode="decimal" /><span class="unit">°</span></span>
           <span class="steppers">
             <button type="button" data-rotate="-1" aria-label="Rotate counterclockwise">−</button>
             <button type="button" data-rotate="1" aria-label="Rotate clockwise">+</button>
@@ -78,15 +82,22 @@
         </div>
 
         <div class="row">
-          <label for="width">Size</label>
-          <span class="size">
-            <span class="num"><input id="width" type="number" step="any" inputmode="decimal" aria-label="Width in meters" />m</span>
-            <span class="times">×</span>
-            <span class="num"><input id="height" type="number" step="any" inputmode="decimal" aria-label="Height in meters" />m</span>
-          </span>
+          <label for="width">Width</label>
+          <input id="width-range" type="range" min="1" max="6" step="0.001" aria-label="Width (log scale)" />
+          <span class="num"><input id="width" type="number" step="any" inputmode="decimal" /><span class="unit">m</span></span>
           <span class="steppers">
-            <button type="button" data-scale="-1" aria-label="Shrink">−</button>
-            <button type="button" data-scale="1" aria-label="Grow">+</button>
+            <button type="button" data-scale="-1" data-axis="width" aria-label="Narrower">−</button>
+            <button type="button" data-scale="1" data-axis="width" aria-label="Wider">+</button>
+          </span>
+        </div>
+
+        <div class="row">
+          <label for="height">Height</label>
+          <input id="height-range" type="range" min="1" max="6" step="0.001" aria-label="Height (log scale)" />
+          <span class="num"><input id="height" type="number" step="any" inputmode="decimal" /><span class="unit">m</span></span>
+          <span class="steppers">
+            <button type="button" data-scale="-1" data-axis="height" aria-label="Shorter">−</button>
+            <button type="button" data-scale="1" data-axis="height" aria-label="Taller">+</button>
           </span>
         </div>
         <div class="row sub">
@@ -97,8 +108,8 @@
         <div class="row position">
           <label>Center</label>
           <div class="coords">
-            <span class="num"><input id="lat" type="number" step="0.000001" inputmode="decimal" aria-label="Latitude" />°N</span>
-            <span class="num"><input id="lng" type="number" step="0.000001" inputmode="decimal" aria-label="Longitude" />°E</span>
+            <span class="num"><input id="lat" type="number" step="0.000001" inputmode="decimal" aria-label="Latitude" /><span class="unit">°N</span></span>
+            <span class="num"><input id="lng" type="number" step="0.000001" inputmode="decimal" aria-label="Longitude" /><span class="unit">°E</span></span>
           </div>
           <div class="pad" aria-label="Nudge">
             <button type="button" data-nudge="0,1" aria-label="Nudge north">↑</button>
