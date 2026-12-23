@@ -37,7 +37,7 @@ export default defineConfig({
       manifest: {
         name: 'LAP · Locate, Align, Project',
         short_name: 'LAP',
-        description: 'Line up a trail map on a real map and export a GeoTIFF.',
+        description: 'Georeference any map image, follow your location on it, and export a Cloud Optimized GeoTIFF.',
         theme_color: '#1f3d2b',
         background_color: '#1f3d2b',
         display: 'standalone',

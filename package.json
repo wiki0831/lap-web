@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "readme": "node scripts/sync-readme.mjs",
+    "prebuild": "node scripts/sync-readme.mjs"
   },
   "dependencies": {
     "exifr": "^7.1.3",

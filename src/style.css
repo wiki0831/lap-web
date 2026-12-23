@@ -165,7 +165,23 @@ button, input, select { font: inherit; color: inherit; }
 .brand-mark { width: 40px; height: 50px; flex: none; }
 .empty-card h1 { font-size: 30px; font-weight: 700; letter-spacing: 0.12em; line-height: 1; margin: 0; }
 .tagline { margin: 5px 0 0; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.empty-card ol { margin: 0 0 16px; padding-left: 20px; line-height: 1.55; font-size: 15px; }
+.lede { margin: 0 0 16px; font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+.steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.steps li { display: flex; align-items: flex-start; gap: 12px; }
+.step-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 19px;
+  line-height: 1;
+}
+.steps strong { display: block; font-size: 15px; line-height: 1.35; }
+.steps span:not(.step-icon) { display: block; margin-top: 1px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.empty-note { margin: 10px 0 0; font-size: 12.5px; text-align: center; color: var(--muted); }
 
 .primary {
   width: 100%;
@@ -195,6 +211,25 @@ button, input, select { font: inherit; color: inherit; }
 }
 .secondary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .secondary:active { background: var(--soft); }
+/* Small label notched into a button's top-right border, out of the label's way. */
+.has-tag { position: relative; margin-top: 10px; }
+.tag {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
 

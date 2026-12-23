@@ -1,4 +1,5 @@
-// Renders the placed image into a north-up EPSG:3857 raster and encodes it as GeoTIFF.
+// Renders the placed image into a north-up EPSG:3857 raster and encodes it as a
+// Cloud Optimized GeoTIFF (full resolution plus overviews).
 
 import { planExport, type ExportPlan } from './geo';
 import { TILE, writeGeoTiff } from './geotiff';
@@ -29,10 +30,12 @@ export async function exportGeoTiff(doc: Doc, opts: ExportOptions): Promise<File
     const blob = await writeGeoTiff({
       plan,
       onProgress: opts.onProgress,
-      renderTile: (tx, ty) => {
+      renderTile: (tx, ty, factor) => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, TILE, TILE);
-        ctx.setTransform(a, b, c, d, e - tx * TILE, f - ty * TILE);
+        // Overviews draw the source again at their own scale, not from the level above.
+        const k = 1 / factor;
+        ctx.setTransform(a * k, b * k, c * k, d * k, e * k - tx * TILE, f * k - ty * TILE);
         ctx.drawImage(bitmap, 0, 0);
         return ctx;
       },

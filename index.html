@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1b2320" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="LAP (Locate, Align, Project) lines up a trail map photo, scan or PDF on a real map and exports a GeoTIFF for QGIS and other GIS apps. Free, runs in your browser, works offline." />
+    <meta name="description" content="LAP (Locate, Align, Project) is a georeferencer in your browser. Line up a trail map, drone image, historical or paper map on a real map, follow your location on it, and export a Cloud Optimized GeoTIFF (COG) for QGIS and other GIS apps. Free, nothing uploaded, works offline." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -44,14 +44,15 @@
             <p class="tagline">Locate · Align · Project</p>
           </div>
         </div>
-        <ol>
-          <li>Search for the area the map covers. Not needed for a photo with GPS or a GeoTIFF: those open where they belong.</li>
-          <li>Open the map: a photo, image, PDF or GeoTIFF.</li>
-          <li>Tap Auto-align, or drag, scale and rotate it until the trails line up.</li>
-          <li>Download a GeoTIFF for QGIS and other map apps.</li>
+        <p class="lede">Put any map on the real world, then follow yourself on it.</p>
+        <ol class="steps">
+          <li><span class="step-icon" aria-hidden="true">🔍</span><div><strong>Find the area</strong> <span>Search a place or tap My location. Geotagged photos and GeoTIFFs skip this step.</span></div></li>
+          <li><span class="step-icon" aria-hidden="true">🗺️</span><div><strong>Open your map</strong> <span>Trail map, drone image, historical or paper map: a photo, scan, PDF or GeoTIFF.</span></div></li>
+          <li><span class="step-icon" aria-hidden="true">📐</span><div><strong>Line it up</strong> <span>Drag, scale and rotate by hand, or try Auto-align (experimental). GeoTIFFs are already aligned.</span></div></li>
+          <li><span class="step-icon" aria-hidden="true">📍</span><div><strong>Track or export</strong> <span>Tap My location to see where you are on your map, or download a Cloud Optimized GeoTIFF (COG) for QGIS and other GIS apps.</span></div></li>
         </ol>
         <button id="open-empty" class="primary" type="button">Open a map image, PDF or GeoTIFF</button>
-        <p class="muted">Or drop a file here. Everything stays on your device.</p>
+        <p class="empty-note">Or drop a file anywhere · 🔒 Everything stays on your device</p>
       </div>
     </section>
 
@@ -74,9 +75,10 @@
       </div>
 
       <div class="panel-body">
-        <button id="auto-align" class="secondary" type="button" title="Crop to the map, then match it to satellite imagery">
+        <button id="auto-align" class="secondary has-tag" type="button" title="Experimental: crop to the map, then match it to satellite imagery">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>
           Auto-align
+          <span class="tag">Experimental</span>
         </button>
 
         <div class="row">
@@ -139,7 +141,7 @@
         </div>
 
         <details class="export" open>
-          <summary>GeoTIFF</summary>
+          <summary title="Tiled, with overviews: loads fast in QGIS, GDAL and web map viewers">Cloud Optimized GeoTIFF</summary>
           <div class="row">
             <label for="resolution">Resolution</label>
             <select id="resolution">

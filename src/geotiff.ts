@@ -1,6 +1,10 @@
-// In-browser GeoTIFF encoder.
+// In-browser Cloud Optimized GeoTIFF (COG) encoder.
 // Tiled 512×512, north-up, georeferenced in EPSG:3857 via ModelPixelScale +
 // ModelTiepoint, so GDAL, QGIS and mobile map apps read it without rotation support.
+//
+// COG layout: internal overviews halving down to one tile; all IFDs (full
+// resolution, its mask, each overview, its mask) before any tile data; tile
+// data from the smallest overview to full resolution, as GDAL's COG driver writes it.
 //
 // Tiles are YCbCr JPEG (like GDAL COMPRESS=JPEG). JPEG has no alpha, so the
 // area outside the map is a GDAL-style internal 1-bit mask in a second IFD —
@@ -15,8 +19,12 @@ export type TileContext = CanvasRenderingContext2D | OffscreenCanvasRenderingCon
 
 export interface GeoTiffOptions {
   plan: ExportPlan;
-  /** Draw tile (tx, ty) onto a transparent TILE×TILE canvas and return its context. */
-  renderTile: (tx: number, ty: number) => TileContext;
+  /**
+   * Draw tile (tx, ty) of the level reduced `factor` times (1 = full
+   * resolution, 2, 4, … = overviews) onto a transparent TILE×TILE canvas and
+   * return its context.
+   */
+  renderTile: (tx: number, ty: number, factor: number) => TileContext;
   onProgress?: (fraction: number) => void;
 }
 
@@ -50,6 +58,7 @@ const COMPRESSION_JPEG = 7;
 const COMPRESSION_DEFLATE = 8;
 const PHOTOMETRIC_MASK = 4;
 const PHOTOMETRIC_YCBCR = 6;
+const SUBFILE_REDUCED = 1;
 const SUBFILE_MASK = 4;
 
 interface EncodedTile {
@@ -57,35 +66,67 @@ interface EncodedTile {
   mask: Bytes;
 }
 
+interface Level {
+  factor: number;
+  width: number;
+  height: number;
+  across: number;
+  down: number;
+  tiles: EncodedTile[];
+}
+
+/** Full resolution, then overviews halving until one fits in a single tile. */
+function pyramid(plan: ExportPlan): Level[] {
+  const levels: Level[] = [];
+  for (let factor = 1; ; factor *= 2) {
+    const width = Math.ceil(plan.width / factor);
+    const height = Math.ceil(plan.height / factor);
+    const across = Math.ceil(width / TILE);
+    const down = Math.ceil(height / TILE);
+    levels.push({ factor, width, height, across, down, tiles: new Array(across * down) });
+    if (across === 1 && down === 1) return levels;
+  }
+}
+
 export async function writeGeoTiff({ plan, renderTile, onProgress }: GeoTiffOptions): Promise<Blob> {
-  const across = Math.ceil(plan.width / TILE);
-  const down = Math.ceil(plan.height / TILE);
-  const total = across * down;
-  const tiles: EncodedTile[] = new Array(total);
+  const levels = pyramid(plan);
+  const total = levels.reduce((n, l) => n + l.tiles.length, 0);
 
   // Tiles share one canvas: encodeTile reads it before its first await, so the
   // next tile can be drawn while earlier ones are still compressing.
   const inFlight = new Set<Promise<void>>();
   let done = 0;
-  for (let ty = 0; ty < down; ty++) {
-    for (let tx = 0; tx < across; tx++) {
-      const index = ty * across + tx;
-      const job = encodeTile(renderTile(tx, ty)).then((tile) => {
-        tiles[index] = tile;
-        onProgress?.(++done / total);
-      });
-      inFlight.add(job);
-      void job.finally(() => inFlight.delete(job));
-      if (inFlight.size >= CONCURRENCY) await Promise.race(inFlight);
+  for (const level of levels) {
+    for (let ty = 0; ty < level.down; ty++) {
+      for (let tx = 0; tx < level.across; tx++) {
+        const index = ty * level.across + tx;
+        const job = encodeTile(renderTile(tx, ty, level.factor)).then((tile) => {
+          level.tiles[index] = tile;
+          onProgress?.(++done / total);
+        });
+        inFlight.add(job);
+        void job.finally(() => inFlight.delete(job));
+        if (inFlight.size >= CONCURRENCY) await Promise.race(inFlight);
+      }
     }
   }
   await Promise.all(inFlight);
 
-  const images = tiles.map((t) => t.image);
-  return assembleTiff([
-    { fields: [...imageFields(plan, images), ...geoFields(plan)], tiles: images },
-    { fields: maskFields(plan), tiles: tiles.map((t) => t.mask) },
-  ]);
+  const ifds = levels.flatMap((level, i) => {
+    const images = level.tiles.map((t) => t.image);
+    const reduced = i > 0;
+    return [
+      {
+        fields: [...imageFields(level, images, reduced), ...(reduced ? [] : geoFields(plan))],
+        tiles: images,
+      },
+      { fields: maskFields(level, reduced), tiles: level.tiles.map((t) => t.mask) },
+    ];
+  });
+  // IFDs go full resolution first; tile data smallest overview first, each
+  // level's imagery before its mask.
+  const dataOrder = levels.map((_, i) => i).reverse().flatMap((i) => [2 * i, 2 * i + 1]);
+  return assembleTiff(ifds, dataOrder);
 }
 
 // ---------------------------------------------------------------- tiles
@@ -153,7 +194,12 @@ function jpegSubsampling(jpeg: Bytes): [number, number] {
 const short = (tag: number, ...values: number[]): Field => ({ tag, type: FieldType.SHORT, values });
 const long = (tag: number, ...values: number[]): Field => ({ tag, type: FieldType.LONG, values });
 
-function layoutFields(plan: ExportPlan, compression: number, photometric: number, bits: number[]): Field[] {
+interface Size {
+  width: number;
+  height: number;
+}
+
+function layoutFields(plan: Size, compression: number, photometric: number, bits: number[]): Field[] {
   return [
     long(Tag.ImageWidth, plan.width),
     long(Tag.ImageLength, plan.height),
@@ -167,22 +213,24 @@ function layoutFields(plan: ExportPlan, compression: number, photometric: number
   ];
 }
 
-function imageFields(plan: ExportPlan, tiles: Bytes[]): Field[] {
+function imageFields(level: Size, tiles: Bytes[], reduced: boolean): Field[] {
   // Every tile comes from the same encoder; TIFF needs one subsampling for all.
   const [h, v] = jpegSubsampling(tiles[0]);
   if (tiles.some((t) => jpegSubsampling(t).join() !== `${h},${v}`)) {
     throw new Error('Inconsistent JPEG encoding from the browser.');
   }
   return [
-    ...layoutFields(plan, COMPRESSION_JPEG, PHOTOMETRIC_YCBCR, [8, 8, 8]),
+    ...(reduced ? [long(Tag.NewSubfileType, SUBFILE_REDUCED)] : []),
+    ...layoutFields(level, COMPRESSION_JPEG, PHOTOMETRIC_YCBCR, [8, 8, 8]),
     short(Tag.SampleFormat, 1, 1, 1),
     short(Tag.YCbCrSubsampling, h, v),
     { tag: Tag.Software, type: FieldType.ASCII, values: 'LAP (Locate, Align, Project)' },
   ];
 }
 
-function maskFields(plan: ExportPlan): Field[] {
-  return [long(Tag.NewSubfileType, SUBFILE_MASK), ...layoutFields(plan, COMPRESSION_DEFLATE, PHOTOMETRIC_MASK, [1])];
+function maskFields(level: Size, reduced: boolean): Field[] {
+  const subfile = SUBFILE_MASK | (reduced ? SUBFILE_REDUCED : 0);
+  return [long(Tag.NewSubfileType, subfile), ...layoutFields(level, COMPRESSION_DEFLATE, PHOTOMETRIC_MASK, [1])];
 }
 
 function geoFields(plan: ExportPlan): Field[] {

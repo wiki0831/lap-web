@@ -1,5 +1,5 @@
 // Generic little-endian TIFF assembler: lays out one or more tiled IFDs
-// (image file directories) followed by their tile data.
+// (image file directories), all before any tile data.
 
 export enum FieldType {
   ASCII = 2,
@@ -33,7 +33,8 @@ const TILE_OFFSETS = 324;
 const TILE_BYTE_COUNTS = 325;
 const MAX_CLASSIC_TIFF = 0xffffffff;
 
-export function assembleTiff(ifds: Ifd[]): Blob {
+/** `dataOrder`: the order the IFDs' tile data is written in (indices into `ifds`). */
+export function assembleTiff(ifds: Ifd[], dataOrder = ifds.map((_, i) => i)): Blob {
   // Complete each IFD with its tile index; tags must be in ascending order.
   const directories = ifds.map((ifd) => {
     const offsets: Field = { tag: TILE_OFFSETS, type: FieldType.LONG, values: ifd.tiles.map(() => 0) };
@@ -59,9 +60,9 @@ export function assembleTiff(ifds: Ifd[]): Blob {
   const headerSize = cursor;
 
   // Pass 2: tile data positions.
-  for (const dir of directories) {
-    dir.tiles.forEach((tile, i) => {
-      dir.offsets[i] = cursor;
+  for (const d of dataOrder) {
+    directories[d].tiles.forEach((tile, i) => {
+      directories[d].offsets[i] = cursor;
       cursor += tile.length;
     });
   }
@@ -89,7 +90,7 @@ export function assembleTiff(ifds: Ifd[]): Blob {
     view.setUint32(dir.at + 2 + dir.fields.length * 12, next, true);
   });
 
-  return new Blob([head, ...directories.flatMap((dir) => dir.tiles)], { type: 'image/tiff' });
+  return new Blob([head, ...dataOrder.flatMap((d) => directories[d].tiles)], { type: 'image/tiff' });
 }
 
 function valueCount(field: Field) {

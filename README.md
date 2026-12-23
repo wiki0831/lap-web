@@ -1,22 +1,33 @@
-<p align="center"><img src="public/icon.svg" width="96" alt="LAP logo"></p>
+<p align="left"><img src="public/icon.svg" width="96" alt="LAP logo"></p>
 
 # LAP · Locate, Align, Project
 
 **Locate** the area, **align** your map to it, **project** it into real coordinates.
-LAP lines up a trail map (photo, scan, PDF or HEIC) on a real map and exports a GeoTIFF for
-QGIS or any GIS app, or opens an existing GeoTIFF to view it. It runs entirely in the
-browser (no server, nothing uploaded) and works offline as an installed PWA.
+LAP is a georeferencer that runs in your browser. It works on any map image: a trail map,
+drone image, historical map or scanned paper map (photo, scan, PDF or HEIC). Line it up
+on a real map and export a Cloud Optimized GeoTIFF (COG) for QGIS or any GIS app.
+
+It is also a lightweight paper-map tracker: with your map placed, **My location** shows
+where you are on it, offline. A GeoTIFF is already georeferenced, so it opens in place and
+there is nothing to align. Everything runs on the device (no server, nothing uploaded), and
+it works offline as an installed PWA.
 
 **Try it:** <https://wiki0831.github.io/lap-web/>
 
 ## Usage
 
-1. Search for the area (or paste `lat, lon`). Photos with GPS EXIF and GeoTIFFs place themselves.
-2. Open, drop or paste the map.
-3. **Auto-align** matches it against satellite imagery (for maps drawn over aerial
-   photos, roughly north-up), or align by hand: drag, corner/side handles, rotate handle,
-   pinch/twist, or the fine controls in the panel.
-4. **Download GeoTIFF**, or copy the equivalent **GDAL command**.
+<!-- usage:start (generated from index.html by `npm run readme`; edit it there) -->
+1. 🔍 **Find the area** — Search a place or tap My location. Geotagged photos and GeoTIFFs skip this step.
+2. 🗺️ **Open your map** — Trail map, drone image, historical or paper map: a photo, scan, PDF or GeoTIFF.
+3. 📐 **Line it up** — Drag, scale and rotate by hand, or try Auto-align (experimental). GeoTIFFs are already aligned.
+4. 📍 **Track or export** — Tap My location to see where you are on your map, or download a Cloud Optimized GeoTIFF (COG) for QGIS and other GIS apps.
+<!-- usage:end -->
+
+More detail: search also takes `lat, lon`; a map can be opened, dropped or pasted.
+**Auto-align** (experimental) matches the map against satellite imagery, so it suits maps that follow
+aerial photos and are roughly north-up. By hand you have drag, the corner and side handles,
+the rotate handle, pinch and twist, and the fine controls in the panel. Next to **Download
+GeoTIFF** you can copy the equivalent **GDAL command**.
 
 Keys: arrows nudge · `[` `]` rotate · `-` `=` scale · Shift ×10 · `F` zoom to map ·
 `L` lock on-map editing · ⌘Z / ⇧⌘Z undo/redo.
@@ -45,7 +56,7 @@ magic bytes before the browser decoder sees them, then read with
 EPSG:3857, WGS 84/NAD83/ETRS89 lat/lon and UTM are converted to a placement; masks,
 alpha, nodata and overviews are honored; size is capped at 40 MP (16 MP on iPhone).
 
-**Auto-align** ([align.ts](src/align.ts), run in [align-worker.ts](src/align-worker.ts)).
+**Auto-align, experimental** ([align.ts](src/align.ts), run in [align-worker.ts](src/align-worker.ts)).
 The worker fetches Esri World Imagery tiles around the photo's GPS position (or the
 current placement) and registers the map against them as image registration:
 
@@ -65,13 +76,24 @@ The result comes with a confidence score (inlier count, median error, spread) an
 applied as one undo step.
 
 **Export** ([export.ts](src/export.ts), [geotiff.ts](src/geotiff.ts), [tiff.ts](src/tiff.ts)).
-No GDAL/WASM. The rotated image is drawn into a north-up EPSG:3857 raster with square
-pixels at native resolution (or ½ / ¼), tile by tile on an OffscreenCanvas. Tiles are
-512×512 YCbCr JPEG (q90), and a 1-bit GDAL-style internal mask in a second IFD marks
-pixels outside the map, the same layout `gdal_translate -mask 4` writes. Georeferencing is
-`ModelPixelScale` + `ModelTiepoint`, so any reader works without rotation support. Output is
-capped at 600 MP. [gdal-command.ts](src/gdal-command.ts) prints the matching `gdal_translate`
-+ `gdalwarp` commands.
+No GDAL/WASM. The output is a Cloud Optimized GeoTIFF. The rotated image is drawn into a
+north-up EPSG:3857 raster with square pixels at native resolution (or ½ / ¼), tile by tile
+on an OffscreenCanvas. Tiles are 512×512 YCbCr JPEG (q90), and a 1-bit GDAL-style internal
+mask marks pixels outside the map, the same layout `gdal_translate -mask 4` writes.
+Internal overviews halve the size down to a single tile; each is drawn from the source image
+at its own scale, with its own mask. All IFDs come before the tile data, which runs from the
+smallest overview to full resolution, the order GDAL's COG driver uses, so a viewer can read
+a zoomed-out view or one area with a few range requests. Georeferencing is `ModelPixelScale` +
+`ModelTiepoint`, so any reader works without rotation support. Output is capped at 600 MP.
+[gdal-command.ts](src/gdal-command.ts) prints the matching `gdal_translate` + `gdalwarp -of COG`
+commands.
+
+To check an export with GDAL (`brew install gdal`, or the QGIS/OSGeo4W shell):
+
+```sh
+gdalinfo map.tif | grep -E "LAYOUT|Overviews"      # LAYOUT=COG, Overviews: …
+python3 -m osgeo_utils.samples.validate_cloud_optimized_geotiff --full-check=yes map.tif
+```
 
 ## Develop
 

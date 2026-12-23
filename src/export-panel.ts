@@ -29,7 +29,7 @@ export function bindExportPanel() {
     const plan = previewExport(doc, Number(resolution.value));
     const meters = formatResolution(plan.groundRes);
     $('export-info').textContent =
-      `${plan.width.toLocaleString()} × ${plan.height.toLocaleString()} px · ${meters} m/px · EPSG:3857` +
+      `${plan.width.toLocaleString()} × ${plan.height.toLocaleString()} px · ${meters} m/px · EPSG:3857 · COG` +
       (plan.tooLarge ? ' — too large, pick a lower resolution' : '');
     exportButton.disabled = plan.tooLarge;
     command.textContent = gdalCommand(doc, plan);
