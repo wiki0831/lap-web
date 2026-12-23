@@ -57,6 +57,8 @@ export default defineConfig({
           tileCache('openfreemap', /^https:\/\/tiles\.openfreemap\.org\/.*/),
           tileCache('opentopomap', /^https:\/\/[abc]\.tile\.opentopomap\.org\/.*/),
           tileCache('esri-imagery', /^https:\/\/server\.arcgisonline\.com\/.*/),
+          tileCache('eox-s2cloudless', /^https:\/\/tiles\.maps\.eox\.at\/.*/),
+          tileCache('usgs-imagery', /^https:\/\/basemap\.nationalmap\.gov\/.*/),
         ],
       },
     }),
