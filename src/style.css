@@ -294,6 +294,10 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
   font-size: 16px;
   touch-action: manipulation;
+  /* Holding a stepper must not open the iOS callout or select text. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .steppers button:active, .pad button:active, .export-result button:active, .gdal button:active { background: var(--line); }
 @media (hover: hover) {

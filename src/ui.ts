@@ -38,6 +38,9 @@ export function holdRepeat(el: HTMLElement, action: (e: PointerEvent) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    clearTimeout(timer); // never orphan a running loop (e.g. a second finger)
+    // Capture guarantees `lostpointercapture` on release or cancel, wherever it happens.
+    el.setPointerCapture(e.pointerId);
     action(e);
     let delay = 380;
     const tick = () => {
@@ -47,8 +50,7 @@ export function holdRepeat(el: HTMLElement, action: (e: PointerEvent) => void) {
     };
     timer = setTimeout(tick, delay);
   });
-  const stop = () => clearTimeout(timer);
-  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(type, stop);
+  el.addEventListener('lostpointercapture', () => clearTimeout(timer));
 }
 
 /** True while focus is in a text field, so shortcuts should stand down. */
