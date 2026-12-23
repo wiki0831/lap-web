@@ -33,16 +33,14 @@ export function bindSearch(map: MLMap) {
     if (!places.length) return showMessage('No places found');
     list.innerHTML = '';
     for (const place of places) {
-      const li = document.createElement('li');
-      li.tabIndex = 0;
-      li.textContent = place.display_name;
-      const go = () => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: place.display_name });
+      button.addEventListener('click', () => {
         const [s, n, w, e] = place.boundingbox.map(Number);
         map.fitBounds([[w, s], [e, n]], { maxZoom: 15, padding: 40, duration: 800 });
         close();
-      };
-      li.addEventListener('click', go);
-      li.addEventListener('keydown', (ev) => ev.key === 'Enter' && go());
+      });
+      const li = document.createElement('li');
+      li.append(button);
       list.append(li);
     }
   };

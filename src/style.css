@@ -96,15 +96,21 @@ button, input, select { font: inherit; color: inherit; }
   max-height: 50vh;
   overflow: auto;
 }
-.search-results li {
+.search-results li.muted, .search-results button {
+  display: block;
+  width: 100%;
   padding: 9px 10px;
+  border: 0;
   border-radius: 8px;
-  cursor: pointer;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 14px;
   line-height: 1.3;
+  text-align: left;
 }
-.search-results li:hover, .search-results li:focus { background: var(--soft); outline: none; }
-.search-results li.muted { cursor: default; }
+.search-results button { cursor: pointer; }
+.search-results button:hover, .search-results button:focus-visible { background: var(--soft); outline: none; }
 
 .icon-btn {
   width: 42px;
@@ -471,13 +477,18 @@ button, input, select { font: inherit; color: inherit; }
 .crop {
   position: fixed;
   inset: 0;
-  z-index: 22;
-  display: flex;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
   flex-direction: column;
   background: #101512;
-  padding-top: var(--safe-top);
-  padding-bottom: var(--safe-bottom);
+  padding: var(--safe-top) 0 var(--safe-bottom);
 }
+.crop[open] { display: flex; }
 .crop-bar {
   display: flex;
   gap: 12px;

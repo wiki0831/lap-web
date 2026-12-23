@@ -16,7 +16,7 @@ type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move';
 const MIN_FRACTION = 0.05;
 
 export function openCrop(previewUrl: string, width: number, height: number, note: string): Promise<CropRect | null> {
-  const dialog = $('crop');
+  const dialog = $<HTMLDialogElement>('crop');
   const stage = $('crop-stage');
   const img = $<HTMLImageElement>('crop-img');
   const box = $('crop-box');
@@ -75,21 +75,16 @@ export function openCrop(previewUrl: string, width: number, height: number, note
   const up = () => (drag = undefined);
 
   return new Promise((resolve) => {
+    // Native modal: Escape fires `cancel`, focus starts on (autofocus) "Crop & align" so Enter confirms.
     const finish = (result: CropRect | null) => {
-      dialog.hidden = true;
+      dialog.close();
       box.removeEventListener('pointerdown', down);
       box.removeEventListener('pointermove', move);
-      box.removeEventListener('pointerup', up);
-      box.removeEventListener('pointercancel', up);
+      box.removeEventListener('lostpointercapture', up);
       window.removeEventListener('resize', layout);
-      window.removeEventListener('keydown', key);
-      $('crop-ok').onclick = $('crop-cancel').onclick = $('crop-reset').onclick = null;
+      dialog.oncancel = $('crop-ok').onclick = $('crop-cancel').onclick = $('crop-reset').onclick = null;
       img.onload = null;
       resolve(result);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finish(null);
-      if (e.key === 'Enter') ok();
     };
     const ok = () => {
       const x = Math.round(r.x * width);
@@ -99,10 +94,12 @@ export function openCrop(previewUrl: string, width: number, height: number, note
 
     box.addEventListener('pointerdown', down);
     box.addEventListener('pointermove', move);
-    box.addEventListener('pointerup', up);
-    box.addEventListener('pointercancel', up);
+    box.addEventListener('lostpointercapture', up);
     window.addEventListener('resize', layout);
-    window.addEventListener('keydown', key);
+    dialog.oncancel = (e) => {
+      e.preventDefault();
+      finish(null);
+    };
     $('crop-ok').onclick = ok;
     $('crop-cancel').onclick = () => finish(null);
     $('crop-reset').onclick = () => {
@@ -110,7 +107,7 @@ export function openCrop(previewUrl: string, width: number, height: number, note
       layout();
     };
 
-    dialog.hidden = false;
+    dialog.showModal();
     img.onload = layout;
     if (img.src === previewUrl && img.complete) layout();
     else img.src = previewUrl;

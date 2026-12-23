@@ -173,7 +173,7 @@
     <div id="toast" class="toast" role="status" hidden></div>
     <div id="busy" class="busy" hidden><div class="busy-card"><div class="spinner"></div><span id="busy-text">Loading…</span><button id="busy-cancel" type="button" hidden>Cancel</button></div></div>
 
-    <div id="crop" class="crop" hidden>
+    <dialog id="crop" class="crop">
       <div class="crop-bar">
         <div class="crop-text">
           <strong>Crop to the map</strong>
@@ -183,7 +183,7 @@
         <div class="crop-actions">
           <button id="crop-reset" class="link" type="button">Whole image</button>
           <button id="crop-cancel" type="button">Cancel</button>
-          <button id="crop-ok" class="primary" type="button">Crop &amp; align</button>
+          <button id="crop-ok" class="primary" type="button" autofocus>Crop &amp; align</button>
         </div>
       </div>
       <div id="crop-stage" class="crop-stage">
@@ -193,7 +193,7 @@
           <span data-h="se"></span><span data-h="s"></span><span data-h="sw"></span><span data-h="w"></span>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

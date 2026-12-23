@@ -128,8 +128,8 @@ export class OverlayEditor {
     }
     target.addEventListener('pointerdown', (e) => this.down(e, kind, index));
     target.addEventListener('pointermove', (e) => this.move(e));
-    target.addEventListener('pointerup', (e) => this.up(e));
-    target.addEventListener('pointercancel', (e) => this.up(e));
+    // Captured in down(), so this fires on release or cancel wherever the finger ends up.
+    target.addEventListener('lostpointercapture', (e) => this.up(e));
   }
 
   // ---- Geometry ----
