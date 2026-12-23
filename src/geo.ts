@@ -95,6 +95,13 @@ export function metersPerPixel(lat: number, zoom: number) {
   return (2 * Math.PI * EARTH_RADIUS * Math.cos(rad(lat))) / (512 * 2 ** zoom);
 }
 
+/** Ground distance in meters; accurate over the few km the app works across. */
+export function distanceM(a: { lng: number; lat: number }, b: { lng: number; lat: number }) {
+  const [ax, ay] = toMercator(a.lng, a.lat);
+  const [bx, by] = toMercator(b.lng, b.lat);
+  return Math.hypot(bx - ax, by - ay) / mercatorScale((a.lat + b.lat) / 2);
+}
+
 /** Move a placement by ground meters east/north. */
 export function offsetMeters(p: Placement, east: number, north: number): Placement {
   const [x, y] = toMercator(p.lng, p.lat);

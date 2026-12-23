@@ -15,7 +15,7 @@ import {
   type Mosaic,
 } from './align';
 import { IMAGERY_TILES } from './basemaps';
-import { normalizeDeg, type Placement } from './geo';
+import { distanceM, normalizeDeg, type Placement } from './geo';
 
 export interface AlignRequest {
   /** The map image, already scaled to the working size. */
@@ -98,12 +98,6 @@ async function run({ bitmap, placement, gps, radiusM }: AlignRequest): Promise<A
     medianErrorM: result.quality.medianErrorM,
     inliers: result.quality.inliers,
   };
-}
-
-/** Rough ground distance, meters. */
-function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const k = (Math.PI / 180) * 6371000;
-  return Math.hypot((a.lng - b.lng) * k * Math.cos((a.lat * Math.PI) / 180), (a.lat - b.lat) * k);
 }
 
 function pixels(source: CanvasImageSource, w: number, h: number) {

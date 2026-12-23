@@ -218,5 +218,7 @@ export async function canvasToBlob(canvas: HTMLCanvasElement, type: string, qual
 }
 
 function isIOS() {
-  return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // iPadOS reports a Mac user agent; only the touch screen tells it apart.
+  const ua = navigator.userAgent;
+  return /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }

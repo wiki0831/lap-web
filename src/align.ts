@@ -16,7 +16,7 @@
 // level pixels use index coordinates (pixel i is centered at i).
 
 import { fft2, nextPow2 } from './fft';
-import { EARTH_RADIUS, signedDeg } from './geo';
+import { EARTH_RADIUS, fromMercator, mercatorScale, signedDeg, toMercator } from './geo';
 
 export interface Gray {
   w: number;
@@ -88,7 +88,8 @@ export interface AlignInput {
 }
 
 const W15_SIZE = 256 * 2 ** 15;
-const EARTH_CIRCUMFERENCE = 2 * Math.PI * EARTH_RADIUS;
+/** Web Mercator meters per W15 pixel. */
+const MERCATOR_PER_W15 = (2 * Math.PI * EARTH_RADIUS) / W15_SIZE;
 const COARSE_ZOOM = 14;
 const FINE_ZOOM = 15;
 const COARSE_GRID = 512; // FFT size
@@ -250,20 +251,18 @@ export async function align(input: AlignInput): Promise<AlignResult | undefined>
 
 // ---------- geometry ----------
 
+// W15 is Web Mercator (geo.ts) shifted to a top-left origin, y down, in zoom-15 pixels.
 export function lngLatToW15(lng: number, lat: number): [number, number] {
-  const s = Math.sin((lat * Math.PI) / 180);
-  return [((lng + 180) / 360) * W15_SIZE, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * W15_SIZE];
+  const [x, y] = toMercator(lng, lat);
+  return [W15_SIZE / 2 + x / MERCATOR_PER_W15, W15_SIZE / 2 - y / MERCATOR_PER_W15];
 }
 
 export function w15ToLngLat(x: number, y: number) {
-  return {
-    lng: (x / W15_SIZE) * 360 - 180,
-    lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / W15_SIZE))) * 180) / Math.PI,
-  };
+  return fromMercator((x - W15_SIZE / 2) * MERCATOR_PER_W15, (W15_SIZE / 2 - y) * MERCATOR_PER_W15);
 }
 
 export function groundMetersPerW15(lat: number) {
-  return (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / W15_SIZE;
+  return MERCATOR_PER_W15 / mercatorScale(lat);
 }
 
 export function applyT(T: Affine, u: number, v: number): [number, number] {
