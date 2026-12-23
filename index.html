@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1b2320" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="Line up a trail map image on a real map and export a GeoTIFF for QGIS and other GIS apps, or view one. Free, runs in your browser, works offline." />
+    <meta name="description" content="LAP (Locate, Align, Project) lines up a trail map photo, scan or PDF on a real map and exports a GeoTIFF for QGIS and other GIS apps. Free, runs in your browser, works offline." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Georef" />
+    <meta name="apple-mobile-web-app-title" content="LAP" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <title>Georeferencer · Trail map to GeoTIFF</title>
+    <title>LAP · Locate, Align, Project</title>
   </head>
   <body>
     <div id="map"></div>
@@ -35,7 +35,13 @@
 
     <section id="empty" class="empty">
       <div class="empty-card">
-        <h1>Georeference a trail map</h1>
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 48 60" aria-hidden="true"><g transform="translate(2 2)" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M0 17 L22 5 L44 17 L22 29 Z" opacity=".4"/><path d="M0 30 L22 18 L44 30 L22 42 Z" opacity=".7"/><path d="M0 43 L22 31 L44 43 L22 55 Z"/><circle cx="22" cy="17" r="3" fill="var(--handle)" stroke="none"/></g></svg>
+          <div>
+            <h1>LAP</h1>
+            <p class="tagline">Locate · Align · Project</p>
+          </div>
+        </div>
         <ol>
           <li>Search for the area the map covers. Not needed for a photo with GPS or a GeoTIFF: those open where they belong.</li>
           <li>Open the map: a photo, image, PDF or GeoTIFF.</li>

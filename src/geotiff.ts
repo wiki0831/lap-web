@@ -177,7 +177,7 @@ function imageFields(plan: ExportPlan, tiles: Bytes[]): Field[] {
     ...layoutFields(plan, COMPRESSION_JPEG, PHOTOMETRIC_YCBCR, [8, 8, 8]),
     short(Tag.SampleFormat, 1, 1, 1),
     short(Tag.YCbCrSubsampling, h, v),
-    { tag: Tag.Software, type: FieldType.ASCII, values: 'lap-web georeferencer' },
+    { tag: Tag.Software, type: FieldType.ASCII, values: 'LAP (Locate, Align, Project)' },
   ];
 }
 

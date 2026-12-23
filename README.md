@@ -1,8 +1,13 @@
-# Georeferencer
+<p align="center"><img src="public/icon.svg" width="96" alt="LAP logo"></p>
 
-Line up a trail map (photo, scan, PDF or HEIC) on a real map and export a GeoTIFF for
-QGIS or any GIS app, or open an existing GeoTIFF to view it. Runs entirely in the browser
-(no server, nothing uploaded) and works offline as an installed PWA.
+# LAP · Locate, Align, Project
+
+**Locate** the area, **align** your map to it, **project** it into real coordinates.
+LAP lines up a trail map (photo, scan, PDF or HEIC) on a real map and exports a GeoTIFF for
+QGIS or any GIS app, or opens an existing GeoTIFF to view it. It runs entirely in the
+browser (no server, nothing uploaded) and works offline as an installed PWA.
+
+**Try it:** <https://wiki0831.github.io/lap-web/>
 
 ## Usage
 
@@ -90,3 +95,7 @@ Basemaps: [OpenTopoMap](https://opentopomap.org), [OpenFreeMap](https://openfree
 [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), queried on submit only.
 Keep attribution visible; for heavier traffic, add your own tile/geocoder keys in
 [basemaps.ts](src/basemaps.ts).
+
+---
+
+<sub>LAP officially stands for Locate, Align, Project. Unofficially: Literally A Papermap.</sub>

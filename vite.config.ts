@@ -35,9 +35,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Georeferencer',
-        short_name: 'Georef',
-        description: 'Line up a trail map image on a real map and export a GeoTIFF.',
+        name: 'LAP · Locate, Align, Project',
+        short_name: 'LAP',
+        description: 'Line up a trail map on a real map and export a GeoTIFF.',
         theme_color: '#1f3d2b',
         background_color: '#1f3d2b',
         display: 'standalone',
