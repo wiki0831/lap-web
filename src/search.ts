@@ -74,29 +74,26 @@ export function bindSearch(map: MLMap) {
 }
 
 export function bindLocate(map: MLMap) {
-  let marker: maplibregl.Marker | undefined;
+  // MapLibre's built-in control does the live tracking (watchPosition, follow
+  // mode, accuracy circle). Its own button is hidden; ours triggers it.
+  const geolocate = new maplibregl.GeolocateControl({
+    positionOptions: { enableHighAccuracy: true },
+    trackUserLocation: true,
+  });
+  map.addControl(geolocate);
+  geolocate.on('error', () =>
+    toast('Couldn’t get your location. Check that location is allowed for this site, or search instead.', 6000),
+  );
 
-  $('locate').addEventListener('click', () => {
+  const button = $('locate');
+  geolocate.on('trackuserlocationstart', () => button.setAttribute('aria-pressed', 'true'));
+  geolocate.on('trackuserlocationend', () => button.setAttribute('aria-pressed', 'false'));
+
+  button.addEventListener('click', () => {
     // Browsers only give location to https:// pages (and localhost).
     if (!window.isSecureContext)
       return toast('Location needs a secure (https://) page. Open the app over https, or search for the place instead.', 6000);
-    if (!navigator.geolocation) return toast('Location isn’t available in this browser.');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const at: [number, number] = [coords.longitude, coords.latitude];
-        marker ??= new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'user-dot' }) });
-        marker.setLngLat(at).addTo(map);
-        map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 15) });
-      },
-      (err) =>
-        toast(
-          err.code === err.PERMISSION_DENIED
-            ? 'Location permission is off for this site. Allow it in the browser’s settings, or search instead.'
-            : `Couldn’t get your location: ${err.message}`,
-          6000,
-        ),
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
+    geolocate.trigger();
   });
 }
 

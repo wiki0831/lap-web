@@ -559,14 +559,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { margin-bottom: var(--safe-bottom); }
-.user-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #1a73e8;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 6px rgba(26, 115, 232, 0.2);
-}
+/* Live tracking uses MapLibre's GeolocateControl; the #locate button drives it. */
+.maplibregl-ctrl:has(> .maplibregl-ctrl-geolocate) { display: none; }
 
 /* ---------- phone: panel becomes a bottom sheet ---------- */
 @media (max-width: 640px) {
