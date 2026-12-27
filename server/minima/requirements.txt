@@ -1,0 +1,15 @@
+# LAP matching endpoint (MINIMA). On a Space, the README's sdk_version sets Gradio.
+gradio>=5.47,<6
+fastapi
+uvicorn
+python-multipart
+torch
+torchvision
+einops
+kornia
+timm
+pillow
+numpy
+opencv-python-headless
+# For LAP_MODEL=roma: MINIMA's RoMa fork (MIT), pinned to the commit MINIMA uses.
+romatch @ git+https://github.com/LSXI7/RoMa_minima.git@0d3fd22dfaf5b7e463a93c3d7f0cbc26df953663

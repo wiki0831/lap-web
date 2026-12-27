@@ -1,0 +1,8 @@
+#!/bin/sh
+# Keeps the README usage steps in step with the start screen in index.html.
+# When index.html is staged, regenerate the README block and stage README.md.
+# Installed by `npm install` (the prepare script sets core.hooksPath to .githooks).
+if git diff --cached --name-only | grep -qx 'index.html'; then
+  node scripts/sync-readme.mjs || exit 1
+  git add README.md
+fi

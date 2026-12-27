@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>LAP · Privacy, terms and licenses</title>
+    <style>
+      :root { --ink: #1b2320; --muted: #5b6b63; --bg: #ffffff; --soft: #f2f5f3; --accent: #1f6b45; }
+      @media (prefers-color-scheme: dark) {
+        :root { --ink: #e6ece9; --muted: #9aaba2; --bg: #1b2320; --soft: #243029; --accent: #3fae73; }
+      }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+      h1 { font-size: 26px; margin: 0 0 4px; }
+      h2 { font-size: 19px; margin: 36px 0 8px; }
+      p, li { margin: 0 0 10px; }
+      a { color: var(--accent); }
+      .muted { color: var(--muted); }
+      .warn { background: var(--soft); border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; }
+      table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+      th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--soft); }
+      code { background: var(--soft); padding: 1px 4px; border-radius: 4px; font-size: 0.92em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="./">← Back to LAP</a></p>
+      <h1>Privacy, terms and licenses</h1>
+      <p class="muted">LAP (Locate, Align, Project) is free, open-source software, provided as is, without warranty (MIT License).</p>
+
+      <h2 id="navigation">Not for navigation</h2>
+      <p class="warn">
+        Where your map lands, and so where <strong>My location</strong> shows you on it, is only as good as its
+        alignment, the map itself and your device’s GPS. Errors of tens or hundreds of meters are possible. Don’t rely
+        on LAP alone where a mistake could be dangerous: carry a proper map and compass, or a dedicated navigation
+        device, and know how to use them.
+      </p>
+
+      <h2 id="privacy">Privacy</h2>
+      <p>LAP has no server or accounts and no analytics or tracking. Your maps never leave your device unless you set
+        up a matching endpoint (below).</p>
+      <ul>
+        <li><strong>Stored on your device:</strong> the open map and its placement (IndexedDB) and your settings
+          (localStorage). Clear them with your browser’s site-data settings.</li>
+        <li><strong>Map tiles:</strong> the base map and the imagery auto-align uses are loaded from the providers below,
+          so they see your IP address and which area you view, as with any web map.</li>
+        <li><strong>Place search:</strong> what you type is sent to OpenStreetMap’s Nominatim when you press Enter
+          (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF privacy policy</a>). <code>lat, lon</code>
+          searches stay on the device.</li>
+        <li><strong>My location:</strong> read from your device with your permission, shown on the map, and never sent
+          anywhere.</li>
+        <li><strong>Your own matching endpoint (opt in):</strong> if you choose one, each auto-align uploads the part of
+          the map you chose to match, and imagery of the area, to that endpoint and only there. Its token is kept until
+          the tab closes. Whoever runs the endpoint controls what happens to the data.</li>
+        <li><strong>Hosting:</strong> the app is served from GitHub Pages, which logs visits as described in
+          <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</li>
+      </ul>
+
+      <h2 id="data">Map data and imagery</h2>
+      <p>Tiles and search results belong to their providers and are used under their terms. Keep their credits when you
+        share screenshots. Exported GeoTIFFs contain only your own map, not the base map.</p>
+      <table>
+        <tr><th>Provider</th><th>Used for</th><th>Terms</th></tr>
+        <tr><td>USGS The National Map</td><td>US imagery base map; auto-align (US only)</td><td>Public domain. Imagery: USDA, USGS</td></tr>
+        <tr><td>OpenTopoMap</td><td>Topo base map</td><td><a href="https://opentopomap.org/about">CC BY-SA</a>; data © OpenStreetMap contributors, SRTM</td></tr>
+        <tr><td>OpenFreeMap</td><td>Streets base map</td><td><a href="https://openfreemap.org">OpenFreeMap</a>; data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</td></tr>
+        <tr><td>Nominatim</td><td>Place search</td><td><a href="https://operations.osmfoundation.org/policies/nominatim/">Usage policy</a>; data © OpenStreetMap contributors (ODbL)</td></tr>
+      </table>
+      <p class="muted">For heavy or commercial use, host the app with your own tile and geocoding providers.</p>
+
+      <h2 id="licenses">Licenses</h2>
+      <p>LAP is open source under the <a href="https://github.com/wiki0831/lap-web/blob/main/LICENSE">MIT License</a>
+        (<a href="https://github.com/wiki0831/lap-web">source code</a>). It includes open-source packages under their own
+        licenses, listed with their full texts in <a href="./THIRD_PARTY_LICENSES.txt">THIRD_PARTY_LICENSES.txt</a>.</p>
+    </main>
+  </body>
+</html>
